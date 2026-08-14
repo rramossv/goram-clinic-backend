@@ -1,0 +1,12 @@
+package com.goram.clinic.tenant;
+
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface TenantRepository extends JpaRepository<Tenant, UUID> {
+
+    Optional<Tenant> findByNit(String nit);
+
+    boolean existsByNit(String nit);
+}
