@@ -7,8 +7,8 @@ import com.goram.clinic.usuario.Usuario;
 import com.goram.clinic.usuario.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -19,6 +19,8 @@ public class AuthService {
     private final UsuarioRepository usuarioRepository;
     private final JwtService jwtService;
 
+    // El bypass de RLS para este bootstrap (buscar por email sin saber
+    // todavia a que tenant pertenece) se activa en el controlador.
     public LoginResponse login(LoginRequest request) {
         try {
             authenticationManager.authenticate(

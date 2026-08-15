@@ -1,6 +1,7 @@
 package com.goram.clinic.auth;
 
 import com.goram.clinic.security.JwtPrincipal;
+import com.goram.clinic.tenancy.TenantContext;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,7 +20,16 @@ public class AuthController {
 
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+        // Bootstrap: buscar el usuario por email cruza tenants (todavia no se
+        // sabe a cual pertenece). Se fija aqui, antes de entrar al proxy
+        // @Transactional del repositorio, para que aplique al checkout de
+        // conexion correcto.
+        TenantContext.set(null, true);
+        try {
+            return authService.login(request);
+        } finally {
+            TenantContext.clear();
+        }
     }
 
     // endpoint protegido de prueba: confirma que el JWT + resolucion de tenant

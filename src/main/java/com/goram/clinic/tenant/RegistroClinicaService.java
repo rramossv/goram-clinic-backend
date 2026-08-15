@@ -17,6 +17,10 @@ public class RegistroClinicaService {
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
 
+    // El bypass de RLS para este bootstrap se activa en el controlador, ANTES
+    // de llamar este metodo: el proxy @Transactional obtiene la conexion (y
+    // por tanto TenantAwareDataSource fija las variables de sesion) al entrar
+    // aqui, no cuando se ejecuta la primera linea del cuerpo del metodo.
     @Transactional
     public RegistroClinicaResponse registrar(RegistroClinicaRequest request) {
         if (tenantRepository.existsByNit(request.nit())) {

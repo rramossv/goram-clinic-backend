@@ -14,10 +14,12 @@ import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-@Component
+// No es @Component a proposito: se registra explicitamente como @Bean en
+// SecurityConfig y se engancha con addFilterBefore(). Si ademas fuera @Component,
+// Spring Boot lo auto-registraria TAMBIEN como filtro de servlet global, y el
+// filtro correria dos veces por request.
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
