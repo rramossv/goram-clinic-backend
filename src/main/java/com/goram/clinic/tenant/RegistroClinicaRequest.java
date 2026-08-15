@@ -1,0 +1,15 @@
+package com.goram.clinic.tenant;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record RegistroClinicaRequest(
+        @NotBlank @Size(max = 255) String nombreClinica,
+        @NotBlank @Size(max = 20) String nit,
+        @Size(max = 20) String nrc,
+        @Size(max = 255) String giro,
+        @NotBlank @Size(max = 255) String nombreAdmin,
+        @NotBlank @Email @Size(max = 255) String emailAdmin,
+        @NotBlank @Size(min = 8, max = 100) String password) {
+}
