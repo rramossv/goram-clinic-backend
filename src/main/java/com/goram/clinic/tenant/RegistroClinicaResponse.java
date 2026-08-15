@@ -6,5 +6,8 @@ public record RegistroClinicaResponse(
         UUID tenantId,
         String nombreClinica,
         UUID usuarioAdminId,
-        String emailAdmin) {
+        String emailAdmin,
+        UUID suscripcionId,
+        String planCodigo,
+        String estadoSuscripcion) {
 }

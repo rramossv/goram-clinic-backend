@@ -48,6 +48,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/v1/clinicas/registro").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/planes").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         // Sin esto, cuando Spring MVC hace forward interno a /error (p.ej.
                         // para devolver un 400 por JSON malformado), Spring Security lo

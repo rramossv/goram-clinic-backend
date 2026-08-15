@@ -1,9 +1,15 @@
 package com.goram.clinic.tenant;
 
+import com.goram.clinic.common.BadRequestException;
 import com.goram.clinic.common.ConflictException;
+import com.goram.clinic.plan.Plan;
+import com.goram.clinic.plan.PlanRepository;
+import com.goram.clinic.suscripcion.Suscripcion;
+import com.goram.clinic.suscripcion.SuscripcionRepository;
 import com.goram.clinic.usuario.Rol;
 import com.goram.clinic.usuario.Usuario;
 import com.goram.clinic.usuario.UsuarioRepository;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -15,6 +21,8 @@ public class RegistroClinicaService {
 
     private final TenantRepository tenantRepository;
     private final UsuarioRepository usuarioRepository;
+    private final PlanRepository planRepository;
+    private final SuscripcionRepository suscripcionRepository;
     private final PasswordEncoder passwordEncoder;
 
     // El bypass de RLS para este bootstrap se activa en el controlador, ANTES
@@ -29,6 +37,10 @@ public class RegistroClinicaService {
         if (usuarioRepository.existsByEmail(request.emailAdmin())) {
             throw new ConflictException("Ya existe un usuario registrado con el email " + request.emailAdmin());
         }
+
+        Plan plan = planRepository.findByCodigo(request.planCodigo())
+                .filter(Plan::isActivo)
+                .orElseThrow(() -> new BadRequestException("Plan no valido: " + request.planCodigo()));
 
         Tenant tenant = tenantRepository.save(Tenant.builder()
                 .nombre(request.nombreClinica())
@@ -45,6 +57,21 @@ public class RegistroClinicaService {
                 .rol(Rol.ADMIN_CLINICA)
                 .build());
 
-        return new RegistroClinicaResponse(tenant.getId(), tenant.getNombre(), admin.getId(), admin.getEmail());
+        // PENDIENTE_PAGO hasta que se procese el primer cobro (ver
+        // POST /api/v1/suscripciones/pagar en el siguiente componente).
+        Suscripcion suscripcion = suscripcionRepository.save(Suscripcion.builder()
+                .tenant(tenant)
+                .plan(plan)
+                .proximaFechaCobro(Instant.now())
+                .build());
+
+        return new RegistroClinicaResponse(
+                tenant.getId(),
+                tenant.getNombre(),
+                admin.getId(),
+                admin.getEmail(),
+                suscripcion.getId(),
+                plan.getCodigo(),
+                suscripcion.getEstado().name());
     }
 }
