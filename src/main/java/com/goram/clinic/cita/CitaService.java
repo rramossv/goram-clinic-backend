@@ -1,0 +1,102 @@
+package com.goram.clinic.cita;
+
+import com.goram.clinic.common.BadRequestException;
+import com.goram.clinic.common.ConflictException;
+import com.goram.clinic.common.NotFoundException;
+import com.goram.clinic.paciente.Paciente;
+import com.goram.clinic.paciente.PacienteRepository;
+import com.goram.clinic.tenancy.TenantContext;
+import com.goram.clinic.tenant.TenantRepository;
+import com.goram.clinic.usuario.Rol;
+import com.goram.clinic.usuario.Usuario;
+import com.goram.clinic.usuario.UsuarioRepository;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class CitaService {
+
+    private static final int DURACION_DEFECTO_MINUTOS = 30;
+    private static final int VENTANA_CONFLICTO_HORAS = 6;
+
+    private final CitaRepository citaRepository;
+    private final PacienteRepository pacienteRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final TenantRepository tenantRepository;
+
+    @Transactional
+    public CitaResponse crear(CitaRequest request) {
+        Paciente paciente = pacienteRepository.findById(request.pacienteId())
+                .orElseThrow(() -> new NotFoundException("Paciente no encontrado: " + request.pacienteId()));
+
+        Usuario doctor = usuarioRepository.findById(request.doctorId())
+                .orElseThrow(() -> new NotFoundException("Doctor no encontrado: " + request.doctorId()));
+
+        if (doctor.getRol() != Rol.DOCTOR) {
+            throw new BadRequestException("El usuario " + doctor.getEmail() + " no tiene rol DOCTOR");
+        }
+
+        int duracion = request.duracionMinutos() != null ? request.duracionMinutos() : DURACION_DEFECTO_MINUTOS;
+        Instant inicio = request.fechaHora();
+        Instant fin = inicio.plus(duracion, ChronoUnit.MINUTES);
+
+        if (hayTraslape(doctor.getId(), inicio, fin, null)) {
+            throw new ConflictException("El doctor ya tiene una cita programada en ese horario");
+        }
+
+        Cita cita = Cita.builder()
+                .tenant(tenantRepository.getReferenceById(TenantContext.getTenantId()))
+                .paciente(paciente)
+                .doctor(doctor)
+                .fechaHora(inicio)
+                .duracionMinutos(duracion)
+                .motivo(request.motivo())
+                .build();
+
+        return CitaResponse.from(citaRepository.save(cita));
+    }
+
+    @Transactional(readOnly = true)
+    public List<CitaResponse> listar(UUID doctorId) {
+        List<Cita> citas = doctorId != null
+                ? citaRepository.findByDoctorIdOrderByFechaHoraAsc(doctorId)
+                : citaRepository.findAllByOrderByFechaHoraAsc();
+        return citas.stream().map(CitaResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public CitaResponse obtener(UUID id) {
+        return citaRepository.findById(id)
+                .map(CitaResponse::from)
+                .orElseThrow(() -> new NotFoundException("Cita no encontrada: " + id));
+    }
+
+    @Transactional
+    public CitaResponse cambiarEstado(UUID id, EstadoCita nuevoEstado) {
+        Cita cita = citaRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Cita no encontrada: " + id));
+        cita.setEstado(nuevoEstado);
+        return CitaResponse.from(citaRepository.save(cita));
+    }
+
+    private boolean hayTraslape(UUID doctorId, Instant inicio, Instant fin, UUID excluirCitaId) {
+        Instant desde = inicio.minus(VENTANA_CONFLICTO_HORAS, ChronoUnit.HOURS);
+        List<Cita> candidatas = citaRepository
+                .findByDoctorIdAndEstadoNotAndFechaHoraBetweenOrderByFechaHoraAsc(
+                        doctorId, EstadoCita.CANCELADA, desde, fin);
+
+        return candidatas.stream()
+                .filter(c -> excluirCitaId == null || !c.getId().equals(excluirCitaId))
+                .anyMatch(c -> {
+                    Instant otroInicio = c.getFechaHora();
+                    Instant otroFin = otroInicio.plus(c.getDuracionMinutos(), ChronoUnit.MINUTES);
+                    return inicio.isBefore(otroFin) && otroInicio.isBefore(fin);
+                });
+    }
+}
