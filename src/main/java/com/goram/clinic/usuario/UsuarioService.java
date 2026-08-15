@@ -3,11 +3,13 @@ package com.goram.clinic.usuario;
 import com.goram.clinic.common.BadRequestException;
 import com.goram.clinic.common.ConflictException;
 import com.goram.clinic.common.ForbiddenException;
+import com.goram.clinic.common.NotFoundException;
 import com.goram.clinic.tenancy.TenantContext;
 import com.goram.clinic.tenant.TenantRepository;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -55,5 +57,22 @@ public class UsuarioService {
         return usuarioRepository.findAll().stream()
                 .map(UsuarioResumen::from)
                 .toList();
+    }
+
+    @Transactional
+    public UsuarioResumen cambiarActivo(UUID id, boolean activo, String rolSolicitante, UUID usuarioSolicitanteId) {
+        if (!Rol.ADMIN_CLINICA.name().equals(rolSolicitante)) {
+            throw new ForbiddenException("Solo un administrador de la clinica puede activar o desactivar personal");
+        }
+        if (id.equals(usuarioSolicitanteId)) {
+            throw new BadRequestException("No podes activar o desactivar tu propio usuario");
+        }
+
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Usuario no encontrado: " + id));
+
+        usuario.setActivo(activo);
+
+        return UsuarioResumen.from(usuarioRepository.save(usuario));
     }
 }

@@ -65,4 +65,14 @@ public class PacienteService {
 
         return PacienteResponse.from(pacienteRepository.save(paciente));
     }
+
+    @Transactional
+    public PacienteResponse cambiarActivo(UUID id, boolean activo) {
+        Paciente paciente = pacienteRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Paciente no encontrado: " + id));
+
+        paciente.setActivo(activo);
+
+        return PacienteResponse.from(pacienteRepository.save(paciente));
+    }
 }
