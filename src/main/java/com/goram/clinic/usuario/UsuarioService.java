@@ -1,0 +1,59 @@
+package com.goram.clinic.usuario;
+
+import com.goram.clinic.common.BadRequestException;
+import com.goram.clinic.common.ConflictException;
+import com.goram.clinic.common.ForbiddenException;
+import com.goram.clinic.tenancy.TenantContext;
+import com.goram.clinic.tenant.TenantRepository;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class UsuarioService {
+
+    // SUPER_ADMIN es un rol de sistema (nunca se crea aqui) y PACIENTE
+    // pertenece al futuro portal del paciente (fase aparte), no a este
+    // endpoint de gestion de personal.
+    private static final Set<Rol> ROLES_PERMITIDOS_STAFF =
+            EnumSet.of(Rol.ADMIN_CLINICA, Rol.DOCTOR, Rol.RECEPCIONISTA);
+
+    private final UsuarioRepository usuarioRepository;
+    private final TenantRepository tenantRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @Transactional
+    public UsuarioResumen crear(CrearUsuarioRequest request, String rolSolicitante) {
+        if (!Rol.ADMIN_CLINICA.name().equals(rolSolicitante)) {
+            throw new ForbiddenException("Solo un administrador de la clinica puede agregar personal");
+        }
+        if (!ROLES_PERMITIDOS_STAFF.contains(request.rol())) {
+            throw new BadRequestException("Rol no permitido para este endpoint: " + request.rol());
+        }
+        if (usuarioRepository.existsByEmail(request.email())) {
+            throw new ConflictException("Ya existe un usuario registrado con el email " + request.email());
+        }
+
+        Usuario usuario = Usuario.builder()
+                .tenant(tenantRepository.getReferenceById(TenantContext.getTenantId()))
+                .nombre(request.nombre())
+                .email(request.email())
+                .passwordHash(passwordEncoder.encode(request.password()))
+                .rol(request.rol())
+                .build();
+
+        return UsuarioResumen.from(usuarioRepository.save(usuario));
+    }
+
+    @Transactional(readOnly = true)
+    public List<UsuarioResumen> listar() {
+        return usuarioRepository.findAll().stream()
+                .map(UsuarioResumen::from)
+                .toList();
+    }
+}
