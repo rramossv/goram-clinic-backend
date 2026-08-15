@@ -1,0 +1,34 @@
+package com.goram.clinic.paciente;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
+
+public record PacienteResponse(
+        UUID id,
+        String nombre,
+        String documentoIdentidad,
+        LocalDate fechaNacimiento,
+        String telefono,
+        String email,
+        String direccion,
+        String alergias,
+        String antecedentes,
+        boolean activo,
+        Instant creadoEn) {
+
+    public static PacienteResponse from(Paciente paciente) {
+        return new PacienteResponse(
+                paciente.getId(),
+                paciente.getNombre(),
+                paciente.getDocumentoIdentidad(),
+                paciente.getFechaNacimiento(),
+                paciente.getTelefono(),
+                paciente.getEmail(),
+                paciente.getDireccion(),
+                paciente.getAlergias(),
+                paciente.getAntecedentes(),
+                paciente.isActivo(),
+                paciente.getCreadoEn());
+    }
+}

@@ -1,0 +1,17 @@
+package com.goram.clinic.paciente;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
+
+public record PacienteRequest(
+        @NotBlank @Size(max = 255) String nombre,
+        @Size(max = 30) String documentoIdentidad,
+        LocalDate fechaNacimiento,
+        @Size(max = 30) String telefono,
+        @Email @Size(max = 255) String email,
+        @Size(max = 500) String direccion,
+        String alergias,
+        String antecedentes) {
+}
