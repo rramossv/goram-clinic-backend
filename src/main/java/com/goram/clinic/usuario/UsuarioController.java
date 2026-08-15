@@ -44,4 +44,19 @@ public class UsuarioController {
                                          @AuthenticationPrincipal JwtPrincipal principal) {
         return usuarioService.cambiarActivo(id, request.activo(), principal.rol(), principal.usuarioId());
     }
+
+    @PatchMapping("/me/password")
+    public ResponseEntity<Void> cambiarMiPassword(@Valid @RequestBody CambiarPasswordRequest request,
+                                                   @AuthenticationPrincipal JwtPrincipal principal) {
+        usuarioService.cambiarMiPassword(principal.usuarioId(), request.passwordActual(), request.passwordNueva());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/password")
+    public ResponseEntity<Void> restablecerPassword(@PathVariable UUID id,
+                                                      @Valid @RequestBody RestablecerPasswordRequest request,
+                                                      @AuthenticationPrincipal JwtPrincipal principal) {
+        usuarioService.restablecerPassword(id, request.passwordNueva(), principal.rol(), principal.usuarioId());
+        return ResponseEntity.noContent().build();
+    }
 }

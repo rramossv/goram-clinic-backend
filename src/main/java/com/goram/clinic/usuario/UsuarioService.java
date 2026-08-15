@@ -75,4 +75,36 @@ public class UsuarioService {
 
         return UsuarioResumen.from(usuarioRepository.save(usuario));
     }
+
+    @Transactional
+    public void cambiarMiPassword(UUID usuarioId, String passwordActual, String passwordNueva) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new NotFoundException("Usuario no encontrado: " + usuarioId));
+
+        if (!passwordEncoder.matches(passwordActual, usuario.getPasswordHash())) {
+            throw new BadRequestException("La contrasena actual no es correcta");
+        }
+
+        usuario.setPasswordHash(passwordEncoder.encode(passwordNueva));
+        usuarioRepository.save(usuario);
+    }
+
+    // Sin verificar la contrasena anterior a proposito: existe para que un
+    // ADMIN_CLINICA desbloquee a un companero de equipo sin depender de un
+    // servicio de correo (que este sistema todavia no tiene configurado).
+    @Transactional
+    public void restablecerPassword(UUID id, String passwordNueva, String rolSolicitante, UUID usuarioSolicitanteId) {
+        if (!Rol.ADMIN_CLINICA.name().equals(rolSolicitante)) {
+            throw new ForbiddenException("Solo un administrador de la clinica puede restablecer la contrasena de otro usuario");
+        }
+        if (id.equals(usuarioSolicitanteId)) {
+            throw new BadRequestException("Para tu propia cuenta usa cambiar mi contrasena");
+        }
+
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Usuario no encontrado: " + id));
+
+        usuario.setPasswordHash(passwordEncoder.encode(passwordNueva));
+        usuarioRepository.save(usuario);
+    }
 }
