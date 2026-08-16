@@ -1,0 +1,59 @@
+# Orquesta las 3 piezas para levantar GoRam Clinic completo con un solo
+# comando: `docker compose up --build`. Asume que goram-clinic-frontend vive
+# como carpeta hermana de este repo (../goram-clinic-frontend), tal como
+# estan organizados ambos en este entorno.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: goram_clinic_dev
+      POSTGRES_USER: goram_clinic
+      POSTGRES_PASSWORD: goram_clinic_dev
+    ports:
+      # IP explicita (no solo "5432:5432") para forzar publicacion solo en
+      # IPv4 -- Docker Desktop en Windows/WSL2 publica tambien en IPv6 por
+      # defecto si no se especifica, y eso genero un listener "fantasma"
+      # que a veces respondia con la config vieja de un contenedor anterior.
+      - "0.0.0.0:5432:5432"
+    volumes:
+      - goram_clinic_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U goram_clinic -d goram_clinic_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: goram_clinic_dev
+      DB_USER: goram_clinic
+      DB_PASSWORD: goram_clinic_dev
+      # Cambiar en produccion: minimo 32 bytes, distinto por entorno.
+      JWT_SECRET: ${JWT_SECRET:-goram-clinic-dev-secret-please-change-in-production-32bytes-min}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:8081}
+    ports:
+      - "0.0.0.0:8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    build:
+      context: ../goram-clinic-frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+    depends_on:
+      - backend
+    ports:
+      - "0.0.0.0:8081:80"
+
+volumes:
+  goram_clinic_db_data:

@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: goram_clinic_dev
+          POSTGRES_USER: goram_clinic
+          POSTGRES_PASSWORD: goram_clinic_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U goram_clinic -d goram_clinic_dev"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Compilar y correr tests (RLS, auth, pagos, DTE)
+        run: ./mvnw -B clean test
+        env:
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_NAME: goram_clinic_dev
+          DB_USER: goram_clinic
+          DB_PASSWORD: goram_clinic_dev
+
+      - name: Construir imagen Docker (sin publicar)
+        run: docker build -t goram-clinic-backend:ci .
