@@ -4,6 +4,7 @@ import com.goram.clinic.security.JwtPrincipal;
 import com.goram.clinic.tenancy.TenantContext;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
 
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
@@ -37,5 +39,27 @@ public class AuthController {
     @GetMapping("/me")
     public JwtPrincipal me(@AuthenticationPrincipal JwtPrincipal principal) {
         return principal;
+    }
+
+    @PostMapping("/olvide-password")
+    public ResponseEntity<Void> olvidePassword(@Valid @RequestBody OlvidePasswordRequest request) {
+        TenantContext.set(null, true);
+        try {
+            passwordResetService.solicitar(request.email());
+        } finally {
+            TenantContext.clear();
+        }
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/restablecer-password")
+    public ResponseEntity<Void> restablecerPassword(@Valid @RequestBody RestablecerPasswordConTokenRequest request) {
+        TenantContext.set(null, true);
+        try {
+            passwordResetService.restablecer(request.token(), request.passwordNueva());
+        } finally {
+            TenantContext.clear();
+        }
+        return ResponseEntity.noContent().build();
     }
 }

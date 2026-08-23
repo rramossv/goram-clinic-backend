@@ -55,6 +55,12 @@ public class Usuario {
     @Builder.Default
     private boolean activo = true;
 
+    @Column(name = "password_reset_token")
+    private String passwordResetToken;
+
+    @Column(name = "password_reset_expira_en")
+    private Instant passwordResetExpiraEn;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     @Builder.Default
     private Instant creadoEn = Instant.now();
