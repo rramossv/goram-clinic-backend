@@ -13,6 +13,7 @@ public record CitaResponse(
         int duracionMinutos,
         String estado,
         String motivo,
+        boolean recordatorioEnviado,
         Instant creadoEn) {
 
     public static CitaResponse from(Cita cita) {
@@ -26,6 +27,7 @@ public record CitaResponse(
                 cita.getDuracionMinutos(),
                 cita.getEstado().name(),
                 cita.getMotivo(),
+                cita.getRecordatorioEnviadoEn() != null,
                 cita.getCreadoEn());
     }
 }

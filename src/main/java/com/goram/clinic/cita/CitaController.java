@@ -1,5 +1,6 @@
 package com.goram.clinic.cita;
 
+import com.goram.clinic.notificacion.RecordatorioCitaService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CitaController {
 
     private final CitaService citaService;
+    private final RecordatorioCitaService recordatorioCitaService;
 
     @PostMapping
     public ResponseEntity<CitaResponse> crear(@Valid @RequestBody CitaRequest request) {
@@ -40,5 +42,10 @@ public class CitaController {
     @PatchMapping("/{id}/estado")
     public CitaResponse cambiarEstado(@PathVariable UUID id, @Valid @RequestBody CambiarEstadoRequest request) {
         return citaService.cambiarEstado(id, request.estado());
+    }
+
+    @PostMapping("/{id}/recordatorio")
+    public CitaResponse enviarRecordatorio(@PathVariable UUID id) {
+        return recordatorioCitaService.enviarAhora(id);
     }
 }
