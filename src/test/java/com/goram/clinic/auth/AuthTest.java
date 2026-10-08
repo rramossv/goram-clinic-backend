@@ -1,6 +1,7 @@
 package com.goram.clinic.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -72,6 +73,15 @@ class AuthTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andReturn().getResponse().getContentAsString();
+    }
+
+    // Con 403 el frontend no sabia que la sesion habia vencido y seguia
+    // "logueado" con todo fallando; el 401 es lo que dispara volver a login.
+    @Test
+    void sinTokenOTokenInvalidoResponde401() throws Exception {
+        mockMvc.perform(get("/api/v1/pacientes")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/pacientes").header("Authorization", "Bearer token-vencido"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
