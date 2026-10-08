@@ -10,7 +10,8 @@ public record PlanResponse(
         BigDecimal precioMensual,
         boolean incluyeFacturacionElectronica,
         Integer limiteUsuarios,
-        Integer limitePacientes) {
+        Integer limitePacientes,
+        Integer limiteDoctores) {
 
     public static PlanResponse from(Plan plan) {
         return new PlanResponse(
@@ -20,6 +21,7 @@ public record PlanResponse(
                 plan.getPrecioMensual(),
                 plan.isIncluyeFacturacionElectronica(),
                 plan.getLimiteUsuarios(),
-                plan.getLimitePacientes());
+                plan.getLimitePacientes(),
+                plan.getLimiteDoctores());
     }
 }

@@ -81,10 +81,23 @@ class LimitesPlanServiceTest {
     }
 
     @Test
+    void consultorioNoPuedeAgregarUnSegundoMedico() {
+        Plan plan = Plan.builder().nombre("Consultorio").limiteUsuarios(2).limiteDoctores(1).build();
+        when(suscripcionRepository.findByTenantId(tenantId))
+                .thenReturn(Optional.of(Suscripcion.builder().plan(plan).build()));
+        when(usuarioRepository.countByActivoTrueAndAtiendePacientesTrue()).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.verificarCupoDoctor())
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("1 medico");
+    }
+
+    @Test
     void limiteNuloSignificaSinLimite() {
         conPlan(null, null);
 
         assertThatCode(() -> service.verificarCupoUsuario()).doesNotThrowAnyException();
         assertThatCode(() -> service.verificarCupoPaciente()).doesNotThrowAnyException();
+        assertThatCode(() -> service.verificarCupoDoctor()).doesNotThrowAnyException();
     }
 }

@@ -30,6 +30,16 @@ public class LimitesPlanService {
         }
     }
 
+    public void verificarCupoDoctor() {
+        Plan plan = planActual();
+        if (plan != null && plan.getLimiteDoctores() != null
+                && usuarioRepository.countByActivoTrueAndAtiendePacientesTrue() >= plan.getLimiteDoctores()) {
+            String cupo = plan.getLimiteDoctores() == 1 ? "1 medico" : plan.getLimiteDoctores() + " medicos";
+            throw new ConflictException("Tu plan " + plan.getNombre() + " permite " + cupo
+                    + ". Mejora tu plan para agregar mas.");
+        }
+    }
+
     public void verificarCupoPaciente() {
         Plan plan = planActual();
         if (plan != null && plan.getLimitePacientes() != null

@@ -43,6 +43,9 @@ public class UsuarioService {
             throw new ConflictException("Ya existe un usuario registrado con el email " + request.email());
         }
         limitesPlanService.verificarCupoUsuario();
+        if (request.rol() == Rol.DOCTOR) {
+            limitesPlanService.verificarCupoDoctor();
+        }
 
         Usuario usuario = Usuario.builder()
                 .tenant(tenantRepository.getReferenceById(TenantContext.getTenantId()))
@@ -77,6 +80,9 @@ public class UsuarioService {
 
         if (activo && !usuario.isActivo()) {
             limitesPlanService.verificarCupoUsuario();
+            if (usuario.isAtiendePacientes()) {
+                limitesPlanService.verificarCupoDoctor();
+            }
         }
         usuario.setActivo(activo);
 

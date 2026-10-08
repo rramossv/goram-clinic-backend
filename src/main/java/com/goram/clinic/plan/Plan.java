@@ -47,6 +47,10 @@ public class Plan {
     @Column(name = "limite_pacientes")
     private Integer limitePacientes;
 
+    // Usuarios activos que atienden pacientes (DOCTOR o admin-medico). NULL = sin limite.
+    @Column(name = "limite_doctores")
+    private Integer limiteDoctores;
+
     @Column(nullable = false)
     @Builder.Default
     private boolean activo = true;
