@@ -10,5 +10,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
 
     boolean existsByEmail(String email);
 
+    long countByActivoTrue();
+
     Optional<Usuario> findByPasswordResetToken(String passwordResetToken);
 }

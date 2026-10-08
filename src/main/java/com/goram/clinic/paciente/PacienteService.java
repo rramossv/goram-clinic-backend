@@ -1,6 +1,7 @@
 package com.goram.clinic.paciente;
 
 import com.goram.clinic.common.NotFoundException;
+import com.goram.clinic.plan.LimitesPlanService;
 import com.goram.clinic.tenancy.TenantContext;
 import com.goram.clinic.tenant.TenantRepository;
 import java.util.List;
@@ -15,10 +16,12 @@ public class PacienteService {
 
     private final PacienteRepository pacienteRepository;
     private final TenantRepository tenantRepository;
+    private final LimitesPlanService limitesPlanService;
 
     @Transactional
     public PacienteResponse crear(PacienteRequest request) {
         UUID tenantId = TenantContext.getTenantId();
+        limitesPlanService.verificarCupoPaciente();
 
         Paciente paciente = Paciente.builder()
                 .tenant(tenantRepository.getReferenceById(tenantId))
@@ -71,6 +74,9 @@ public class PacienteService {
         Paciente paciente = pacienteRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Paciente no encontrado: " + id));
 
+        if (activo && !paciente.isActivo()) {
+            limitesPlanService.verificarCupoPaciente();
+        }
         paciente.setActivo(activo);
 
         return PacienteResponse.from(pacienteRepository.save(paciente));

@@ -55,6 +55,8 @@ public class AuthService {
                 usuario.getTenant() != null ? usuario.getTenant().getId() : null,
                 usuario.getRol().name(),
                 usuario.getEmail(),
-                usuario.getNombre());
+                usuario.getNombre(),
+                usuario.isAtiendePacientes(),
+                usuario.getTenant() != null ? usuario.getTenant().getTipoPractica().name() : null);
     }
 }

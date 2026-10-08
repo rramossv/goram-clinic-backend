@@ -44,6 +44,11 @@ public class Tenant {
     @Builder.Default
     private EstadoTenant estado = EstadoTenant.ACTIVO;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_practica", nullable = false)
+    @Builder.Default
+    private TipoPractica tipoPractica = TipoPractica.CLINICA;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     @Builder.Default
     private Instant creadoEn = Instant.now();

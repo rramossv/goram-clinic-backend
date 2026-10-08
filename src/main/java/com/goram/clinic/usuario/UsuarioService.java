@@ -4,6 +4,7 @@ import com.goram.clinic.common.BadRequestException;
 import com.goram.clinic.common.ConflictException;
 import com.goram.clinic.common.ForbiddenException;
 import com.goram.clinic.common.NotFoundException;
+import com.goram.clinic.plan.LimitesPlanService;
 import com.goram.clinic.tenancy.TenantContext;
 import com.goram.clinic.tenant.TenantRepository;
 import java.util.EnumSet;
@@ -28,6 +29,7 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final TenantRepository tenantRepository;
     private final PasswordEncoder passwordEncoder;
+    private final LimitesPlanService limitesPlanService;
 
     @Transactional
     public UsuarioResumen crear(CrearUsuarioRequest request, String rolSolicitante) {
@@ -40,6 +42,7 @@ public class UsuarioService {
         if (usuarioRepository.existsByEmail(request.email())) {
             throw new ConflictException("Ya existe un usuario registrado con el email " + request.email());
         }
+        limitesPlanService.verificarCupoUsuario();
 
         Usuario usuario = Usuario.builder()
                 .tenant(tenantRepository.getReferenceById(TenantContext.getTenantId()))
@@ -47,6 +50,7 @@ public class UsuarioService {
                 .email(request.email())
                 .passwordHash(passwordEncoder.encode(request.password()))
                 .rol(request.rol())
+                .atiendePacientes(request.rol() == Rol.DOCTOR)
                 .build();
 
         return UsuarioResumen.from(usuarioRepository.save(usuario));
@@ -71,6 +75,9 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Usuario no encontrado: " + id));
 
+        if (activo && !usuario.isActivo()) {
+            limitesPlanService.verificarCupoUsuario();
+        }
         usuario.setActivo(activo);
 
         return UsuarioResumen.from(usuarioRepository.save(usuario));

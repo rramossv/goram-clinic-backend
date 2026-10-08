@@ -12,6 +12,7 @@ import com.goram.clinic.common.BadRequestException;
 import com.goram.clinic.common.ConflictException;
 import com.goram.clinic.common.ForbiddenException;
 import com.goram.clinic.common.NotFoundException;
+import com.goram.clinic.plan.LimitesPlanService;
 import com.goram.clinic.tenancy.TenantContext;
 import com.goram.clinic.tenant.Tenant;
 import com.goram.clinic.tenant.TenantRepository;
@@ -38,6 +39,8 @@ class UsuarioServiceTest {
     private TenantRepository tenantRepository;
     @Mock
     private PasswordEncoder passwordEncoder;
+    @Mock
+    private LimitesPlanService limitesPlanService;
 
     private UsuarioService usuarioService;
 
@@ -45,7 +48,7 @@ class UsuarioServiceTest {
 
     @BeforeEach
     void setUp() {
-        usuarioService = new UsuarioService(usuarioRepository, tenantRepository, passwordEncoder);
+        usuarioService = new UsuarioService(usuarioRepository, tenantRepository, passwordEncoder, limitesPlanService);
         TenantContext.set(tenantId, false);
     }
 

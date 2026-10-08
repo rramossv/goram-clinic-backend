@@ -55,6 +55,12 @@ public class Usuario {
     @Builder.Default
     private boolean activo = true;
 
+    // Ver migracion V14: true para todo DOCTOR, y para un ADMIN_CLINICA que
+    // tambien es medico (p. ej. el doctor de un consultorio individual).
+    @Column(name = "atiende_pacientes", nullable = false)
+    @Builder.Default
+    private boolean atiendePacientes = false;
+
     @Column(name = "password_reset_token")
     private String passwordResetToken;
 

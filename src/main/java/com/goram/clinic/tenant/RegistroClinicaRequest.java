@@ -12,5 +12,8 @@ public record RegistroClinicaRequest(
         @NotBlank @Size(max = 255) String nombreAdmin,
         @NotBlank @Email @Size(max = 255) String emailAdmin,
         @NotBlank @Size(min = 8, max = 100) String password,
-        @NotBlank String planCodigo) {
+        @NotBlank String planCodigo,
+        // opcionales: si faltan, se registra como CLINICA (comportamiento previo)
+        TipoPractica tipoPractica,
+        Boolean adminAtiendePacientes) {
 }

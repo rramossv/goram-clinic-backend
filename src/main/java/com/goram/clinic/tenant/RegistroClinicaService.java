@@ -42,11 +42,18 @@ public class RegistroClinicaService {
                 .filter(Plan::isActivo)
                 .orElseThrow(() -> new BadRequestException("Plan no valido: " + request.planCodigo()));
 
+        TipoPractica tipoPractica = request.tipoPractica() != null ? request.tipoPractica() : TipoPractica.CLINICA;
+        // En un consultorio individual el admin ES el doctor; en una clinica es
+        // opcional (dueno-medico vs. administrador que no atiende).
+        boolean adminAtiende = tipoPractica == TipoPractica.INDIVIDUAL
+                || Boolean.TRUE.equals(request.adminAtiendePacientes());
+
         Tenant tenant = tenantRepository.save(Tenant.builder()
                 .nombre(request.nombreClinica())
                 .nit(request.nit())
                 .nrc(request.nrc())
                 .giro(request.giro())
+                .tipoPractica(tipoPractica)
                 .build());
 
         Usuario admin = usuarioRepository.save(Usuario.builder()
@@ -55,6 +62,7 @@ public class RegistroClinicaService {
                 .email(request.emailAdmin())
                 .passwordHash(passwordEncoder.encode(request.password()))
                 .rol(Rol.ADMIN_CLINICA)
+                .atiendePacientes(adminAtiende)
                 .build());
 
         // PENDIENTE_PAGO hasta que se procese el primer cobro (ver

@@ -38,8 +38,9 @@ public class CitaService {
         Usuario doctor = usuarioRepository.findById(request.doctorId())
                 .orElseThrow(() -> new NotFoundException("Doctor no encontrado: " + request.doctorId()));
 
-        if (doctor.getRol() != Rol.DOCTOR) {
-            throw new BadRequestException("El usuario " + doctor.getEmail() + " no tiene rol DOCTOR");
+        // DOCTOR, o un ADMIN_CLINICA que tambien es medico (consultorio individual)
+        if (doctor.getRol() != Rol.DOCTOR && !doctor.isAtiendePacientes()) {
+            throw new BadRequestException("El usuario " + doctor.getEmail() + " no atiende pacientes");
         }
 
         int duracion = request.duracionMinutos() != null ? request.duracionMinutos() : DURACION_DEFECTO_MINUTOS;

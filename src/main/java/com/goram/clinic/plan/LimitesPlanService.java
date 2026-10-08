@@ -1,0 +1,47 @@
+package com.goram.clinic.plan;
+
+import com.goram.clinic.common.ConflictException;
+import com.goram.clinic.paciente.PacienteRepository;
+import com.goram.clinic.suscripcion.Suscripcion;
+import com.goram.clinic.suscripcion.SuscripcionRepository;
+import com.goram.clinic.tenancy.TenantContext;
+import com.goram.clinic.usuario.UsuarioRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+// Hace cumplir limite_usuarios / limite_pacientes del plan contratado. Solo
+// cuenta registros ACTIVOS: desactivar a alguien libera su cupo. Los conteos
+// no filtran por tenant en Java -- RLS ya los limita a la clinica actual.
+// Una clinica que ya excede su limite no pierde nada; solo no puede agregar mas.
+@Service
+@RequiredArgsConstructor
+public class LimitesPlanService {
+
+    private final SuscripcionRepository suscripcionRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final PacienteRepository pacienteRepository;
+
+    public void verificarCupoUsuario() {
+        Plan plan = planActual();
+        if (plan != null && plan.getLimiteUsuarios() != null
+                && usuarioRepository.countByActivoTrue() >= plan.getLimiteUsuarios()) {
+            throw new ConflictException("Tu plan " + plan.getNombre() + " permite hasta "
+                    + plan.getLimiteUsuarios() + " usuarios activos. Mejora tu plan para agregar mas.");
+        }
+    }
+
+    public void verificarCupoPaciente() {
+        Plan plan = planActual();
+        if (plan != null && plan.getLimitePacientes() != null
+                && pacienteRepository.countByActivoTrue() >= plan.getLimitePacientes()) {
+            throw new ConflictException("Tu plan " + plan.getNombre() + " permite hasta "
+                    + plan.getLimitePacientes() + " pacientes activos. Mejora tu plan para agregar mas.");
+        }
+    }
+
+    private Plan planActual() {
+        return suscripcionRepository.findByTenantId(TenantContext.getTenantId())
+                .map(Suscripcion::getPlan)
+                .orElse(null);
+    }
+}

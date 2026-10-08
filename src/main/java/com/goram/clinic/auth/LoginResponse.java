@@ -10,5 +10,7 @@ public record LoginResponse(
         UUID tenantId,
         String rol,
         String email,
-        String nombre) {
+        String nombre,
+        boolean atiendePacientes,
+        String tipoPractica) {
 }
