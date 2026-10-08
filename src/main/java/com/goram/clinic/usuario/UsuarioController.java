@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,6 +44,18 @@ public class UsuarioController {
                                          @Valid @RequestBody CambiarActivoRequest request,
                                          @AuthenticationPrincipal JwtPrincipal principal) {
         return usuarioService.cambiarActivo(id, request.activo(), principal.rol(), principal.usuarioId());
+    }
+
+    @PutMapping("/{id}")
+    public UsuarioResumen actualizar(@PathVariable UUID id, @Valid @RequestBody ActualizarUsuarioRequest request,
+                                     @AuthenticationPrincipal JwtPrincipal principal) {
+        return usuarioService.actualizar(id, request, principal.rol(), principal.usuarioId());
+    }
+
+    @PatchMapping("/me")
+    public UsuarioResumen actualizarMiNombre(@Valid @RequestBody ActualizarMiNombreRequest request,
+                                             @AuthenticationPrincipal JwtPrincipal principal) {
+        return usuarioService.actualizarMiNombre(principal.usuarioId(), request.nombre());
     }
 
     @PatchMapping("/me/password")

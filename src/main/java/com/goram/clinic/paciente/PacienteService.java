@@ -28,6 +28,7 @@ public class PacienteService {
                 .nombre(request.nombre())
                 .documentoIdentidad(request.documentoIdentidad())
                 .fechaNacimiento(request.fechaNacimiento())
+                .sexo(request.sexo())
                 .telefono(request.telefono())
                 .email(request.email())
                 .direccion(request.direccion())
@@ -60,6 +61,7 @@ public class PacienteService {
         paciente.setNombre(request.nombre());
         paciente.setDocumentoIdentidad(request.documentoIdentidad());
         paciente.setFechaNacimiento(request.fechaNacimiento());
+        paciente.setSexo(request.sexo());
         paciente.setTelefono(request.telefono());
         paciente.setEmail(request.email());
         paciente.setDireccion(request.direccion());

@@ -90,6 +90,45 @@ public class UsuarioService {
     }
 
     @Transactional
+    public UsuarioResumen actualizar(UUID id, ActualizarUsuarioRequest request, String rolSolicitante,
+                                     UUID usuarioSolicitanteId) {
+        if (!Rol.ADMIN_CLINICA.name().equals(rolSolicitante)) {
+            throw new ForbiddenException("Solo un administrador de la clinica puede editar personal");
+        }
+        if (!ROLES_PERMITIDOS_STAFF.contains(request.rol())) {
+            throw new BadRequestException("Rol no permitido: " + request.rol());
+        }
+        Usuario usuario = usuarioRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Usuario no encontrado: " + id));
+        if (id.equals(usuarioSolicitanteId) && usuario.getRol() != request.rol()) {
+            throw new BadRequestException("No podes cambiar tu propio rol");
+        }
+
+        boolean atiende = switch (request.rol()) {
+            case DOCTOR -> true;
+            case ADMIN_CLINICA -> request.atiendePacientes() != null
+                    ? request.atiendePacientes() : usuario.isAtiendePacientes();
+            default -> false;
+        };
+        if (atiende && !usuario.isAtiendePacientes() && usuario.isActivo()) {
+            limitesPlanService.verificarCupoDoctor();
+        }
+
+        usuario.setNombre(request.nombre().trim());
+        usuario.setRol(request.rol());
+        usuario.setAtiendePacientes(atiende);
+        return UsuarioResumen.from(usuarioRepository.save(usuario));
+    }
+
+    @Transactional
+    public UsuarioResumen actualizarMiNombre(UUID usuarioId, String nombre) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new NotFoundException("Usuario no encontrado: " + usuarioId));
+        usuario.setNombre(nombre.trim());
+        return UsuarioResumen.from(usuarioRepository.save(usuario));
+    }
+
+    @Transactional
     public void cambiarMiPassword(UUID usuarioId, String passwordActual, String passwordNueva) {
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new NotFoundException("Usuario no encontrado: " + usuarioId));

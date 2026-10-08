@@ -9,4 +9,6 @@ public interface TenantRepository extends JpaRepository<Tenant, UUID> {
     Optional<Tenant> findByNit(String nit);
 
     boolean existsByNit(String nit);
+
+    boolean existsByNitAndIdNot(String nit, java.util.UUID id);
 }

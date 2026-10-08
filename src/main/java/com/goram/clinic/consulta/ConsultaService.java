@@ -2,6 +2,9 @@ package com.goram.clinic.consulta;
 
 import com.goram.clinic.cita.Cita;
 import com.goram.clinic.cita.CitaRepository;
+import com.goram.clinic.cita.EstadoCita;
+import com.goram.clinic.common.ForbiddenException;
+import com.goram.clinic.usuario.Rol;
 import com.goram.clinic.common.ConflictException;
 import com.goram.clinic.common.NotFoundException;
 import com.goram.clinic.tenancy.TenantContext;
@@ -19,6 +22,24 @@ public class ConsultaService {
     private final CitaRepository citaRepository;
     private final TenantRepository tenantRepository;
 
+    // Las notas clinicas son datos de salud: la recepcion agenda y cobra, pero
+    // no lee ni escribe expedientes (CLAUDE.md seccion 8).
+    public static void exigirAccesoClinico(String rol) {
+        if (Rol.RECEPCIONISTA.name().equals(rol)) {
+            throw new ForbiddenException("La recepcion no tiene acceso a las notas clinicas");
+        }
+    }
+
+    @Transactional
+    public ConsultaResponse actualizar(UUID id, ConsultaRequest request) {
+        Consulta consulta = consultaRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Consulta no encontrada: " + id));
+        consulta.setNotas(request.notas());
+        consulta.setDiagnostico(request.diagnostico());
+        consulta.setReceta(request.receta());
+        return ConsultaResponse.from(consultaRepository.save(consulta));
+    }
+
     @Transactional
     public ConsultaResponse crear(ConsultaRequest request) {
         Cita cita = citaRepository.findById(request.citaId())
@@ -35,6 +56,12 @@ public class ConsultaService {
                 .diagnostico(request.diagnostico())
                 .receta(request.receta())
                 .build();
+
+        // registrar la consulta es atender la cita
+        if (cita.getEstado() != EstadoCita.CANCELADA) {
+            cita.setEstado(EstadoCita.COMPLETADA);
+            citaRepository.save(cita);
+        }
 
         return ConsultaResponse.from(consultaRepository.save(consulta));
     }

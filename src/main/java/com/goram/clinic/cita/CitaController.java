@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -37,6 +38,11 @@ public class CitaController {
     @GetMapping("/{id}")
     public CitaResponse obtener(@PathVariable UUID id) {
         return citaService.obtener(id);
+    }
+
+    @PutMapping("/{id}")
+    public CitaResponse actualizar(@PathVariable UUID id, @Valid @RequestBody CitaRequest request) {
+        return citaService.actualizar(id, request);
     }
 
     @PatchMapping("/{id}/estado")

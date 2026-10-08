@@ -9,6 +9,7 @@ public record PacienteRequest(
         @NotBlank @Size(max = 255) String nombre,
         @Size(max = 30) String documentoIdentidad,
         LocalDate fechaNacimiento,
+        @jakarta.validation.constraints.Pattern(regexp = "[FM]") String sexo,
         @Size(max = 30) String telefono,
         @Email @Size(max = 255) String email,
         @Size(max = 500) String direccion,

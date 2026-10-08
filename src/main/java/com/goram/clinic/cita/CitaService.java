@@ -63,6 +63,40 @@ public class CitaService {
         return CitaResponse.from(citaRepository.save(cita));
     }
 
+    // Reprogramar: cambia doctor, horario, duracion o motivo. Solo citas aun
+    // por atender; el traslape se verifica excluyendo a la propia cita.
+    @Transactional
+    public CitaResponse actualizar(UUID id, CitaRequest request) {
+        Cita cita = citaRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Cita no encontrada: " + id));
+        if (cita.getEstado() != EstadoCita.PROGRAMADA && cita.getEstado() != EstadoCita.CONFIRMADA) {
+            throw new BadRequestException("Solo se pueden reprogramar citas programadas o confirmadas");
+        }
+        Paciente paciente = pacienteRepository.findById(request.pacienteId())
+                .orElseThrow(() -> new NotFoundException("Paciente no encontrado: " + request.pacienteId()));
+        Usuario doctor = usuarioRepository.findById(request.doctorId())
+                .orElseThrow(() -> new NotFoundException("Doctor no encontrado: " + request.doctorId()));
+        if (doctor.getRol() != Rol.DOCTOR && !doctor.isAtiendePacientes()) {
+            throw new BadRequestException("El usuario " + doctor.getEmail() + " no atiende pacientes");
+        }
+
+        int duracion = request.duracionMinutos() != null ? request.duracionMinutos() : cita.getDuracionMinutos();
+        Instant inicio = request.fechaHora();
+        Instant fin = inicio.plus(duracion, ChronoUnit.MINUTES);
+        if (hayTraslape(doctor.getId(), inicio, fin, cita.getId())) {
+            throw new ConflictException("El doctor ya tiene una cita programada en ese horario");
+        }
+
+        cita.setPaciente(paciente);
+        cita.setDoctor(doctor);
+        cita.setFechaHora(inicio);
+        cita.setDuracionMinutos(duracion);
+        cita.setMotivo(request.motivo());
+        // un horario nuevo merece un recordatorio nuevo
+        cita.setRecordatorioEnviadoEn(null);
+        return CitaResponse.from(citaRepository.save(cita));
+    }
+
     @Transactional(readOnly = true)
     public List<CitaResponse> listar(UUID doctorId) {
         List<Cita> citas = doctorId != null

@@ -45,6 +45,9 @@ public class Paciente {
     @Column(name = "fecha_nacimiento")
     private LocalDate fechaNacimiento;
 
+    // F / M; opcional
+    private String sexo;
+
     private String telefono;
 
     private String email;

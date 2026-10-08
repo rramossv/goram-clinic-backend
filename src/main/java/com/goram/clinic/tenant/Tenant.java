@@ -39,6 +39,10 @@ public class Tenant {
 
     private String giro;
 
+    private String telefono;
+
+    private String direccion;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default

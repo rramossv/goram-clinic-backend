@@ -1,6 +1,13 @@
 package com.goram.clinic.suscripcion;
 
+import com.goram.clinic.common.BadRequestException;
 import com.goram.clinic.common.ConflictException;
+import com.goram.clinic.common.ForbiddenException;
+import com.goram.clinic.paciente.PacienteRepository;
+import com.goram.clinic.plan.Plan;
+import com.goram.clinic.plan.PlanRepository;
+import com.goram.clinic.usuario.Rol;
+import com.goram.clinic.usuario.UsuarioRepository;
 import com.goram.clinic.common.NotFoundException;
 import com.goram.clinic.pago.EstadoPago;
 import com.goram.clinic.pago.Pago;
@@ -24,6 +31,45 @@ public class SuscripcionService {
     private final SuscripcionRepository suscripcionRepository;
     private final PagoRepository pagoRepository;
     private final ProcesadorPago procesadorPago;
+    private final PlanRepository planRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final PacienteRepository pacienteRepository;
+
+    // El cambio aplica de inmediato; el nuevo precio se cobra en la proxima
+    // renovacion. Bajar de plan exige que lo que ya existe quepa en el nuevo.
+    @Transactional
+    public SuscripcionResponse cambiarPlan(String planCodigo, String rolSolicitante) {
+        if (!Rol.ADMIN_CLINICA.name().equals(rolSolicitante)) {
+            throw new ForbiddenException("Solo un administrador puede cambiar el plan");
+        }
+        Suscripcion suscripcion = suscripcionRepository.findByTenantId(TenantContext.getTenantId())
+                .orElseThrow(() -> new NotFoundException("No hay suscripcion para esta clinica"));
+        Plan nuevo = planRepository.findByCodigo(planCodigo)
+                .filter(Plan::isActivo)
+                .orElseThrow(() -> new BadRequestException("Plan no valido: " + planCodigo));
+        if (nuevo.getId().equals(suscripcion.getPlan().getId())) {
+            throw new ConflictException("Ya estas en el plan " + nuevo.getNombre());
+        }
+
+        long usuarios = usuarioRepository.countByActivoTrue();
+        long medicos = usuarioRepository.countByActivoTrueAndAtiendePacientesTrue();
+        long pacientes = pacienteRepository.countByActivoTrue();
+        if (nuevo.getLimiteUsuarios() != null && usuarios > nuevo.getLimiteUsuarios()) {
+            throw new ConflictException("El plan " + nuevo.getNombre() + " permite " + nuevo.getLimiteUsuarios()
+                    + " usuarios y tenes " + usuarios + " activos. Desactiva usuarios antes de cambiar.");
+        }
+        if (nuevo.getLimiteDoctores() != null && medicos > nuevo.getLimiteDoctores()) {
+            throw new ConflictException("El plan " + nuevo.getNombre() + " permite " + nuevo.getLimiteDoctores()
+                    + " medicos y tenes " + medicos + " activos. Desactiva medicos antes de cambiar.");
+        }
+        if (nuevo.getLimitePacientes() != null && pacientes > nuevo.getLimitePacientes()) {
+            throw new ConflictException("El plan " + nuevo.getNombre() + " permite " + nuevo.getLimitePacientes()
+                    + " pacientes activos y tenes " + pacientes + ".");
+        }
+
+        suscripcion.setPlan(nuevo);
+        return SuscripcionResponse.from(suscripcionRepository.save(suscripcion));
+    }
 
     @Transactional(readOnly = true)
     public SuscripcionResponse obtenerActual() {
