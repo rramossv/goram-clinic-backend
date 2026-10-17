@@ -13,13 +13,43 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // los mensajes de validacion salen en espanol (spring.web.locale=es); el
+    // nombre del campo tambien, para que el usuario entienda que corregir
+    private static final java.util.Map<String, String> CAMPOS = java.util.Map.ofEntries(
+            java.util.Map.entry("fechaHora", "Fecha y hora"),
+            java.util.Map.entry("duracionMinutos", "Duración"),
+            java.util.Map.entry("nombre", "Nombre"),
+            java.util.Map.entry("email", "Correo"),
+            java.util.Map.entry("password", "Contraseña"),
+            java.util.Map.entry("passwordNueva", "Contraseña nueva"),
+            java.util.Map.entry("telefono", "Teléfono"),
+            java.util.Map.entry("documentoIdentidad", "Documento"),
+            java.util.Map.entry("presionSistolica", "Presión sistólica"),
+            java.util.Map.entry("presionDiastolica", "Presión diastólica"),
+            java.util.Map.entry("frecuenciaCardiaca", "Frecuencia cardíaca"),
+            java.util.Map.entry("frecuenciaRespiratoria", "Frecuencia respiratoria"),
+            java.util.Map.entry("temperatura", "Temperatura"),
+            java.util.Map.entry("saturacionO2", "Saturación de oxígeno"),
+            java.util.Map.entry("pesoKg", "Peso"),
+            java.util.Map.entry("tallaCm", "Talla"),
+            java.util.Map.entry("glucosaMgDl", "Glucosa"),
+            java.util.Map.entry("precio", "Precio"),
+            java.util.Map.entry("nit", "NIT"));
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
         String mensaje = ex.getBindingResult().getFieldErrors().stream()
-                .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
+                .map(fe -> CAMPOS.getOrDefault(fe.getField(), fe.getField()) + ": " + fe.getDefaultMessage())
                 .collect(Collectors.joining("; "));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ApiError(Instant.now(), 400, "Bad Request", mensaje, request.getRequestURI()));
+    }
+
+    // codigo propio para que la interfaz pregunte "agendar igual?" y reenvie
+    @ExceptionHandler(com.goram.clinic.agenda.FueraDeHorarioException.class)
+    public ResponseEntity<ApiError> handleFueraDeHorario(com.goram.clinic.agenda.FueraDeHorarioException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiError(Instant.now(), 409, "FUERA_DE_HORARIO", ex.getMessage(), request.getRequestURI()));
     }
 
     @ExceptionHandler(ConflictException.class)

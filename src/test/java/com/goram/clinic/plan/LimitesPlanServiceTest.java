@@ -89,7 +89,7 @@ class LimitesPlanServiceTest {
 
         assertThatThrownBy(() -> service.verificarCupoDoctor())
                 .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("1 medico");
+                .hasMessageContaining("1 médico");
     }
 
     @Test

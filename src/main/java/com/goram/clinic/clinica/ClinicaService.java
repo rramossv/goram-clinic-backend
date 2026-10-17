@@ -26,11 +26,11 @@ public class ClinicaService {
     @Transactional
     public ClinicaResponse actualizar(ClinicaRequest request, String rolSolicitante) {
         if (!Rol.ADMIN_CLINICA.name().equals(rolSolicitante)) {
-            throw new ForbiddenException("Solo un administrador puede modificar los datos de la clinica");
+            throw new ForbiddenException("Solo un administrador puede modificar los datos de la clínica");
         }
         Tenant tenant = actual();
         if (tenantRepository.existsByNitAndIdNot(request.nit(), tenant.getId())) {
-            throw new ConflictException("Ya existe otra clinica registrada con el NIT " + request.nit());
+            throw new ConflictException("Ya existe otra clínica registrada con el NIT " + request.nit());
         }
         tenant.setNombre(request.nombre());
         tenant.setNit(request.nit());
@@ -55,7 +55,7 @@ public class ClinicaService {
     // tenant del token de forma explicita.
     private Tenant actual() {
         return tenantRepository.findById(TenantContext.getTenantId())
-                .orElseThrow(() -> new NotFoundException("Clinica no encontrada"));
+                .orElseThrow(() -> new NotFoundException("Clínica no encontrada"));
     }
 
     private static String vacioANull(String valor) {

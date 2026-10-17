@@ -13,5 +13,7 @@ public record CitaRequest(
         @NotNull UUID doctorId,
         @NotNull @Future Instant fechaHora,
         @Min(5) @Max(480) Integer duracionMinutos,
-        @Size(max = 500) String motivo) {
+        @Size(max = 500) String motivo,
+        // true cuando el usuario confirmo agendar fuera del horario de atencion
+        Boolean fueraDeHorario) {
 }

@@ -61,6 +61,12 @@ public class Cita {
 
     private String motivo;
 
+    @Column(name = "llegada_en")
+    private Instant llegadaEn;
+
+    @Column(name = "atencion_inicio_en")
+    private Instant atencionInicioEn;
+
     @Column(name = "recordatorio_enviado_en")
     private Instant recordatorioEnviadoEn;
 

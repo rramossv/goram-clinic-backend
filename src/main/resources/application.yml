@@ -2,6 +2,11 @@ spring:
   application:
     name: goram-clinic-backend
 
+  # Mensajes de validacion (Hibernate Validator) en espanol para todos.
+  web:
+    locale: es
+    locale-resolver: fixed
+
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:goram_clinic_dev}
     username: ${DB_USER:goram_clinic}

@@ -43,10 +43,10 @@ public class SuscripcionService {
             throw new ForbiddenException("Solo un administrador puede cambiar el plan");
         }
         Suscripcion suscripcion = suscripcionRepository.findByTenantId(TenantContext.getTenantId())
-                .orElseThrow(() -> new NotFoundException("No hay suscripcion para esta clinica"));
+                .orElseThrow(() -> new NotFoundException("No hay suscripción para esta clínica"));
         Plan nuevo = planRepository.findByCodigo(planCodigo)
                 .filter(Plan::isActivo)
-                .orElseThrow(() -> new BadRequestException("Plan no valido: " + planCodigo));
+                .orElseThrow(() -> new BadRequestException("Plan no válido: " + planCodigo));
         if (nuevo.getId().equals(suscripcion.getPlan().getId())) {
             throw new ConflictException("Ya estas en el plan " + nuevo.getNombre());
         }
@@ -56,11 +56,11 @@ public class SuscripcionService {
         long pacientes = pacienteRepository.countByActivoTrue();
         if (nuevo.getLimiteUsuarios() != null && usuarios > nuevo.getLimiteUsuarios()) {
             throw new ConflictException("El plan " + nuevo.getNombre() + " permite " + nuevo.getLimiteUsuarios()
-                    + " usuarios y tenes " + usuarios + " activos. Desactiva usuarios antes de cambiar.");
+                    + " usuarios y tenés " + usuarios + " activos. Desactivá usuarios antes de cambiar.");
         }
         if (nuevo.getLimiteDoctores() != null && medicos > nuevo.getLimiteDoctores()) {
             throw new ConflictException("El plan " + nuevo.getNombre() + " permite " + nuevo.getLimiteDoctores()
-                    + " medicos y tenes " + medicos + " activos. Desactiva medicos antes de cambiar.");
+                    + " médicos y tenés " + medicos + " activos. Desactivá médicos antes de cambiar.");
         }
         if (nuevo.getLimitePacientes() != null && pacientes > nuevo.getLimitePacientes()) {
             throw new ConflictException("El plan " + nuevo.getNombre() + " permite " + nuevo.getLimitePacientes()
@@ -75,16 +75,16 @@ public class SuscripcionService {
     public SuscripcionResponse obtenerActual() {
         return suscripcionRepository.findByTenantId(TenantContext.getTenantId())
                 .map(SuscripcionResponse::from)
-                .orElseThrow(() -> new NotFoundException("No hay suscripcion para esta clinica"));
+                .orElseThrow(() -> new NotFoundException("No hay suscripción para esta clínica"));
     }
 
     @Transactional
     public PagoResponse pagar() {
         Suscripcion suscripcion = suscripcionRepository.findByTenantId(TenantContext.getTenantId())
-                .orElseThrow(() -> new NotFoundException("No hay suscripcion para esta clinica"));
+                .orElseThrow(() -> new NotFoundException("No hay suscripción para esta clínica"));
 
         if (suscripcion.getEstado() == EstadoSuscripcion.CANCELADA) {
-            throw new ConflictException("La suscripcion esta cancelada");
+            throw new ConflictException("La suscripción está cancelada");
         }
 
         ResultadoCobro resultado = procesadorPago.cobrar(

@@ -48,7 +48,7 @@ class CitaServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CitaService(citaRepository, pacienteRepository, usuarioRepository, tenantRepository);
+        service = new CitaService(citaRepository, pacienteRepository, usuarioRepository, tenantRepository, org.mockito.Mockito.mock(com.goram.clinic.agenda.DisponibilidadService.class));
         TenantContext.set(tenantId, false);
     }
 
@@ -61,7 +61,7 @@ class CitaServiceTest {
         when(pacienteRepository.findById(paciente.getId())).thenReturn(Optional.of(paciente));
         when(usuarioRepository.findById(doctor.getId())).thenReturn(Optional.of(doctor));
         return new CitaRequest(paciente.getId(), doctor.getId(),
-                Instant.now().plus(1, ChronoUnit.DAYS), 30, "Control");
+                Instant.now().plus(1, ChronoUnit.DAYS), 30, "Control", null);
     }
 
     private Usuario usuario(Rol rol, boolean atiende) {

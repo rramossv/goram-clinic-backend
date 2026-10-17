@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.goram.clinic.agenda.DisponibilidadService;
 import com.goram.clinic.cita.Cita;
 import com.goram.clinic.cita.CitaRepository;
 import com.goram.clinic.cita.CitaRequest;
@@ -80,7 +81,7 @@ class FuncionalidadCompletaTest {
         CitaRepository citas = mock(CitaRepository.class);
         PacienteRepository pacientes = mock(PacienteRepository.class);
         UsuarioRepository usuarios = mock(UsuarioRepository.class);
-        CitaService service = new CitaService(citas, pacientes, usuarios, mock(TenantRepository.class));
+        CitaService service = new CitaService(citas, pacientes, usuarios, mock(TenantRepository.class), mock(DisponibilidadService.class));
 
         Usuario dra = doctor();
         Paciente paciente = Paciente.builder().id(UUID.randomUUID()).tenant(tenant).nombre("Ana").build();
@@ -94,7 +95,7 @@ class FuncionalidadCompletaTest {
         when(citas.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         Instant nuevaHora = Instant.now().plus(3, ChronoUnit.DAYS);
-        service.actualizar(cita.getId(), new CitaRequest(paciente.getId(), dra.getId(), nuevaHora, 45, "Control"));
+        service.actualizar(cita.getId(), new CitaRequest(paciente.getId(), dra.getId(), nuevaHora, 45, "Control", null));
 
         assertThat(cita.getFechaHora()).isEqualTo(nuevaHora);
         assertThat(cita.getDuracionMinutos()).isEqualTo(45);
@@ -105,12 +106,12 @@ class FuncionalidadCompletaTest {
     void noSeReprogramaUnaCitaYaAtendida() {
         CitaRepository citas = mock(CitaRepository.class);
         CitaService service = new CitaService(citas, mock(PacienteRepository.class), mock(UsuarioRepository.class),
-                mock(TenantRepository.class));
+                mock(TenantRepository.class), mock(DisponibilidadService.class));
         Cita cita = cita(EstadoCita.COMPLETADA, doctor(), Paciente.builder().id(UUID.randomUUID()).build());
         when(citas.findById(cita.getId())).thenReturn(Optional.of(cita));
 
         assertThatThrownBy(() -> service.actualizar(cita.getId(),
-                new CitaRequest(UUID.randomUUID(), UUID.randomUUID(), Instant.now().plus(2, ChronoUnit.DAYS), 30, null)))
+                new CitaRequest(UUID.randomUUID(), UUID.randomUUID(), Instant.now().plus(2, ChronoUnit.DAYS), 30, null, null)))
                 .isInstanceOf(BadRequestException.class);
     }
 
@@ -165,7 +166,7 @@ class FuncionalidadCompletaTest {
         assertThatThrownBy(() -> suscripcionService(subs, planes, usuarios, mock(PacienteRepository.class))
                 .cambiarPlan("CONSULTORIO", "ADMIN_CLINICA"))
                 .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("medicos");
+                .hasMessageContaining("médicos");
     }
 
     @Test

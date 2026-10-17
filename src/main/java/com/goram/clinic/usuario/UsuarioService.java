@@ -34,7 +34,7 @@ public class UsuarioService {
     @Transactional
     public UsuarioResumen crear(CrearUsuarioRequest request, String rolSolicitante) {
         if (!Rol.ADMIN_CLINICA.name().equals(rolSolicitante)) {
-            throw new ForbiddenException("Solo un administrador de la clinica puede agregar personal");
+            throw new ForbiddenException("Solo un administrador de la clínica puede agregar personal");
         }
         if (!ROLES_PERMITIDOS_STAFF.contains(request.rol())) {
             throw new BadRequestException("Rol no permitido para este endpoint: " + request.rol());
@@ -69,7 +69,7 @@ public class UsuarioService {
     @Transactional
     public UsuarioResumen cambiarActivo(UUID id, boolean activo, String rolSolicitante, UUID usuarioSolicitanteId) {
         if (!Rol.ADMIN_CLINICA.name().equals(rolSolicitante)) {
-            throw new ForbiddenException("Solo un administrador de la clinica puede activar o desactivar personal");
+            throw new ForbiddenException("Solo un administrador de la clínica puede activar o desactivar personal");
         }
         if (id.equals(usuarioSolicitanteId)) {
             throw new BadRequestException("No podes activar o desactivar tu propio usuario");
@@ -93,7 +93,7 @@ public class UsuarioService {
     public UsuarioResumen actualizar(UUID id, ActualizarUsuarioRequest request, String rolSolicitante,
                                      UUID usuarioSolicitanteId) {
         if (!Rol.ADMIN_CLINICA.name().equals(rolSolicitante)) {
-            throw new ForbiddenException("Solo un administrador de la clinica puede editar personal");
+            throw new ForbiddenException("Solo un administrador de la clínica puede editar personal");
         }
         if (!ROLES_PERMITIDOS_STAFF.contains(request.rol())) {
             throw new BadRequestException("Rol no permitido: " + request.rol());
@@ -134,7 +134,7 @@ public class UsuarioService {
                 .orElseThrow(() -> new NotFoundException("Usuario no encontrado: " + usuarioId));
 
         if (!passwordEncoder.matches(passwordActual, usuario.getPasswordHash())) {
-            throw new BadRequestException("La contrasena actual no es correcta");
+            throw new BadRequestException("La contraseña actual no es correcta");
         }
 
         usuario.setPasswordHash(passwordEncoder.encode(passwordNueva));
@@ -147,10 +147,10 @@ public class UsuarioService {
     @Transactional
     public void restablecerPassword(UUID id, String passwordNueva, String rolSolicitante, UUID usuarioSolicitanteId) {
         if (!Rol.ADMIN_CLINICA.name().equals(rolSolicitante)) {
-            throw new ForbiddenException("Solo un administrador de la clinica puede restablecer la contrasena de otro usuario");
+            throw new ForbiddenException("Solo un administrador de la clínica puede restablecer la contraseña de otro usuario");
         }
         if (id.equals(usuarioSolicitanteId)) {
-            throw new BadRequestException("Para tu propia cuenta usa cambiar mi contrasena");
+            throw new BadRequestException("Para tu propia cuenta usá «Cambiar mi contraseña»");
         }
 
         Usuario usuario = usuarioRepository.findById(id)

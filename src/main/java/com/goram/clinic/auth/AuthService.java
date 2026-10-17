@@ -31,17 +31,17 @@ public class AuthService {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.email(), request.password()));
         } catch (AuthenticationException ex) {
-            throw new UnauthorizedException("Credenciales invalidas");
+            throw new UnauthorizedException("Credenciales inválidas");
         }
 
         Usuario usuario = usuarioRepository.findByEmail(request.email())
-                .orElseThrow(() -> new UnauthorizedException("Credenciales invalidas"));
+                .orElseThrow(() -> new UnauthorizedException("Credenciales inválidas"));
 
         // Bloquea sesiones NUEVAS de una clinica suspendida por falta de pago
         // (ver SuscripcionRenovacionJob). No revoca JWTs ya emitidos -- esos
         // siguen validos hasta que expiran (maximo jwt.expiration-minutes).
         if (usuario.getTenant() != null && usuario.getTenant().getEstado() == EstadoTenant.SUSPENDIDO) {
-            throw new UnauthorizedException("La clinica esta suspendida por falta de pago");
+            throw new UnauthorizedException("La clínica está suspendida por falta de pago");
         }
 
         AuthUsuario authUsuario = new AuthUsuario(usuario);

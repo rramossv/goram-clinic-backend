@@ -39,7 +39,7 @@ public class FacturaService {
 
         if (tipoDte == TipoDte.FE) {
             Suscripcion suscripcion = suscripcionRepository.findByTenantId(TenantContext.getTenantId())
-                    .orElseThrow(() -> new NotFoundException("No hay suscripcion para esta clinica"));
+                    .orElseThrow(() -> new NotFoundException("No hay suscripción para esta clínica"));
             if (!suscripcion.getPlan().isIncluyeFacturacionElectronica()) {
                 throw new BadRequestException("El plan actual (" + suscripcion.getPlan().getCodigo()
                         + ") no incluye facturacion electronica");

@@ -52,7 +52,7 @@ public class PasswordResetService {
     @Transactional
     public void restablecer(String token, String passwordNueva) {
         Usuario usuario = usuarioRepository.findByPasswordResetToken(token)
-                .orElseThrow(() -> new BadRequestException("El enlace no es valido o ya fue usado"));
+                .orElseThrow(() -> new BadRequestException("El enlace no es válido o ya fue usado"));
 
         if (usuario.getPasswordResetExpiraEn() == null || usuario.getPasswordResetExpiraEn().isBefore(Instant.now())) {
             throw new BadRequestException("El enlace expiro, solicita uno nuevo");

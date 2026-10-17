@@ -32,7 +32,7 @@ public class RegistroClinicaService {
     @Transactional
     public RegistroClinicaResponse registrar(RegistroClinicaRequest request) {
         if (tenantRepository.existsByNit(request.nit())) {
-            throw new ConflictException("Ya existe una clinica registrada con el NIT " + request.nit());
+            throw new ConflictException("Ya existe una clínica registrada con el NIT " + request.nit());
         }
         if (usuarioRepository.existsByEmail(request.emailAdmin())) {
             throw new ConflictException("Ya existe un usuario registrado con el email " + request.emailAdmin());
@@ -40,7 +40,7 @@ public class RegistroClinicaService {
 
         Plan plan = planRepository.findByCodigo(request.planCodigo())
                 .filter(Plan::isActivo)
-                .orElseThrow(() -> new BadRequestException("Plan no valido: " + request.planCodigo()));
+                .orElseThrow(() -> new BadRequestException("Plan no válido: " + request.planCodigo()));
 
         TipoPractica tipoPractica = request.tipoPractica() != null ? request.tipoPractica() : TipoPractica.CLINICA;
         // En un consultorio individual el admin ES el doctor; en una clinica es

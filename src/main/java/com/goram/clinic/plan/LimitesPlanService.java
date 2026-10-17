@@ -26,7 +26,7 @@ public class LimitesPlanService {
         if (plan != null && plan.getLimiteUsuarios() != null
                 && usuarioRepository.countByActivoTrue() >= plan.getLimiteUsuarios()) {
             throw new ConflictException("Tu plan " + plan.getNombre() + " permite hasta "
-                    + plan.getLimiteUsuarios() + " usuarios activos. Mejora tu plan para agregar mas.");
+                    + plan.getLimiteUsuarios() + " usuarios activos. Mejorá tu plan para agregar más.");
         }
     }
 
@@ -34,9 +34,9 @@ public class LimitesPlanService {
         Plan plan = planActual();
         if (plan != null && plan.getLimiteDoctores() != null
                 && usuarioRepository.countByActivoTrueAndAtiendePacientesTrue() >= plan.getLimiteDoctores()) {
-            String cupo = plan.getLimiteDoctores() == 1 ? "1 medico" : plan.getLimiteDoctores() + " medicos";
+            String cupo = plan.getLimiteDoctores() == 1 ? "1 médico" : plan.getLimiteDoctores() + " médicos";
             throw new ConflictException("Tu plan " + plan.getNombre() + " permite " + cupo
-                    + ". Mejora tu plan para agregar mas.");
+                    + ". Mejorá tu plan para agregar más.");
         }
     }
 
@@ -45,7 +45,7 @@ public class LimitesPlanService {
         if (plan != null && plan.getLimitePacientes() != null
                 && pacienteRepository.countByActivoTrue() >= plan.getLimitePacientes()) {
             throw new ConflictException("Tu plan " + plan.getNombre() + " permite hasta "
-                    + plan.getLimitePacientes() + " pacientes activos. Mejora tu plan para agregar mas.");
+                    + plan.getLimitePacientes() + " pacientes activos. Mejorá tu plan para agregar más.");
         }
     }
 

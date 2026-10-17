@@ -1,5 +1,6 @@
 package com.goram.clinic.cita;
 
+import com.goram.clinic.agenda.DisponibilidadService;
 import com.goram.clinic.common.BadRequestException;
 import com.goram.clinic.common.ConflictException;
 import com.goram.clinic.common.NotFoundException;
@@ -29,6 +30,7 @@ public class CitaService {
     private final PacienteRepository pacienteRepository;
     private final UsuarioRepository usuarioRepository;
     private final TenantRepository tenantRepository;
+    private final DisponibilidadService disponibilidadService;
 
     @Transactional
     public CitaResponse crear(CitaRequest request) {
@@ -50,6 +52,7 @@ public class CitaService {
         if (hayTraslape(doctor.getId(), inicio, fin, null)) {
             throw new ConflictException("El doctor ya tiene una cita programada en ese horario");
         }
+        disponibilidadService.validar(doctor.getId(), inicio, fin, Boolean.TRUE.equals(request.fueraDeHorario()));
 
         Cita cita = Cita.builder()
                 .tenant(tenantRepository.getReferenceById(TenantContext.getTenantId()))
@@ -86,6 +89,7 @@ public class CitaService {
         if (hayTraslape(doctor.getId(), inicio, fin, cita.getId())) {
             throw new ConflictException("El doctor ya tiene una cita programada en ese horario");
         }
+        disponibilidadService.validar(doctor.getId(), inicio, fin, Boolean.TRUE.equals(request.fueraDeHorario()));
 
         cita.setPaciente(paciente);
         cita.setDoctor(doctor);
@@ -116,6 +120,18 @@ public class CitaService {
     public CitaResponse cambiarEstado(UUID id, EstadoCita nuevoEstado) {
         Cita cita = citaRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Cita no encontrada: " + id));
+        // la primera vez que llega o entra a consulta queda la hora: mide la espera
+        if (nuevoEstado == EstadoCita.EN_ESPERA && cita.getLlegadaEn() == null) {
+            cita.setLlegadaEn(Instant.now());
+        }
+        if (nuevoEstado == EstadoCita.EN_CONSULTA) {
+            if (cita.getLlegadaEn() == null) {
+                cita.setLlegadaEn(Instant.now());
+            }
+            if (cita.getAtencionInicioEn() == null) {
+                cita.setAtencionInicioEn(Instant.now());
+            }
+        }
         cita.setEstado(nuevoEstado);
         return CitaResponse.from(citaRepository.save(cita));
     }
