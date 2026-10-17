@@ -15,6 +15,8 @@ public record PacienteResponse(
         String direccion,
         String alergias,
         String antecedentes,
+        String tipoSangre,
+        String medicamentosActuales,
         boolean activo,
         Instant creadoEn) {
 
@@ -30,6 +32,8 @@ public record PacienteResponse(
                 paciente.getDireccion(),
                 paciente.getAlergias(),
                 paciente.getAntecedentes(),
+                paciente.getTipoSangre(),
+                paciente.getMedicamentosActuales(),
                 paciente.isActivo(),
                 paciente.getCreadoEn());
     }

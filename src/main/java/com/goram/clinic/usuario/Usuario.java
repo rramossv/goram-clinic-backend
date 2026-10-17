@@ -61,6 +61,17 @@ public class Usuario {
     @Builder.Default
     private boolean atiendePacientes = false;
 
+    // Membrete profesional (V19): especialidad, numero de la Junta de
+    // Vigilancia de la Profesion Medica y firma escaneada.
+    @Column(length = 120)
+    private String especialidad;
+
+    @Column(length = 20)
+    private String jvpm;
+
+    @Column(name = "firma_imagen", columnDefinition = "TEXT")
+    private String firmaImagen;
+
     @Column(name = "password_reset_token")
     private String passwordResetToken;
 

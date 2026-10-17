@@ -128,7 +128,8 @@ class FuncionalidadCompletaTest {
         when(tenants.getReferenceById(tenantId)).thenReturn(tenant);
         when(consultas.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        service.crear(new ConsultaRequest(cita.getId(), "notas", "faringitis", "amoxicilina"));
+        service.crear(new ConsultaRequest(cita.getId(), null, "notas", null, null, null, null, null, null, null,
+                null, null, null, List.of(), "faringitis", List.of(), "amoxicilina", null, null));
 
         assertThat(cita.getEstado()).isEqualTo(EstadoCita.COMPLETADA);
     }

@@ -43,6 +43,9 @@ public class Tenant {
 
     private String direccion;
 
+    @Column(name = "logo_imagen", columnDefinition = "TEXT")
+    private String logoImagen;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default

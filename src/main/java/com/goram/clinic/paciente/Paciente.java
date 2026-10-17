@@ -60,6 +60,13 @@ public class Paciente {
     @Column(columnDefinition = "TEXT")
     private String antecedentes;
 
+    // O+, O-, A+, A-, B+, B-, AB+, AB-
+    @Column(name = "tipo_sangre")
+    private String tipoSangre;
+
+    @Column(name = "medicamentos_actuales", columnDefinition = "TEXT")
+    private String medicamentosActuales;
+
     @Column(nullable = false)
     @Builder.Default
     private boolean activo = true;

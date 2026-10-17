@@ -34,6 +34,8 @@ public class PacienteService {
                 .direccion(request.direccion())
                 .alergias(request.alergias())
                 .antecedentes(request.antecedentes())
+                .tipoSangre(vacioANullTexto(request.tipoSangre()))
+                .medicamentosActuales(request.medicamentosActuales())
                 .build();
 
         return PacienteResponse.from(pacienteRepository.save(paciente));
@@ -67,6 +69,8 @@ public class PacienteService {
         paciente.setDireccion(request.direccion());
         paciente.setAlergias(request.alergias());
         paciente.setAntecedentes(request.antecedentes());
+        paciente.setTipoSangre(vacioANullTexto(request.tipoSangre()));
+        paciente.setMedicamentosActuales(request.medicamentosActuales());
 
         return PacienteResponse.from(pacienteRepository.save(paciente));
     }
@@ -82,5 +86,9 @@ public class PacienteService {
         paciente.setActivo(activo);
 
         return PacienteResponse.from(pacienteRepository.save(paciente));
+    }
+
+    private static String vacioANullTexto(String valor) {
+        return valor == null || valor.isBlank() ? null : valor.trim();
     }
 }

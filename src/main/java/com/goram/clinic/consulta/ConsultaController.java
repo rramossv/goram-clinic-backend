@@ -2,6 +2,7 @@ package com.goram.clinic.consulta;
 
 import com.goram.clinic.security.JwtPrincipal;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class ConsultaController {
 
     private final ConsultaService consultaService;
+
+    @GetMapping
+    public List<ConsultaResponse> listar(@AuthenticationPrincipal JwtPrincipal principal) {
+        ConsultaService.exigirAccesoClinico(principal.rol());
+        return consultaService.listar();
+    }
 
     @PostMapping
     public ResponseEntity<ConsultaResponse> crear(@Valid @RequestBody ConsultaRequest request,
@@ -46,5 +53,18 @@ public class ConsultaController {
     public ConsultaResponse obtenerPorCita(@PathVariable UUID citaId, @AuthenticationPrincipal JwtPrincipal principal) {
         ConsultaService.exigirAccesoClinico(principal.rol());
         return consultaService.obtenerPorCita(citaId);
+    }
+
+    @GetMapping("/por-paciente/{pacienteId}")
+    public List<ConsultaResponse> listarPorPaciente(@PathVariable UUID pacienteId,
+                                                    @AuthenticationPrincipal JwtPrincipal principal) {
+        ConsultaService.exigirAccesoClinico(principal.rol());
+        return consultaService.listarPorPaciente(pacienteId);
+    }
+
+    @GetMapping("/medicamentos-frecuentes")
+    public List<RecetaItem> medicamentosFrecuentes(@AuthenticationPrincipal JwtPrincipal principal) {
+        ConsultaService.exigirAccesoClinico(principal.rol());
+        return consultaService.medicamentosFrecuentes();
     }
 }

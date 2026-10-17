@@ -14,5 +14,7 @@ public record PacienteRequest(
         @Email @Size(max = 255) String email,
         @Size(max = 500) String direccion,
         String alergias,
-        String antecedentes) {
+        String antecedentes,
+        @jakarta.validation.constraints.Pattern(regexp = "(O|A|B|AB)[+-]") String tipoSangre,
+        String medicamentosActuales) {
 }

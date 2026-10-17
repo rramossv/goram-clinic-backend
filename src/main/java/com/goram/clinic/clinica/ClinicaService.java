@@ -2,6 +2,7 @@ package com.goram.clinic.clinica;
 
 import com.goram.clinic.common.ConflictException;
 import com.goram.clinic.common.ForbiddenException;
+import com.goram.clinic.common.ImagenDataUrl;
 import com.goram.clinic.common.NotFoundException;
 import com.goram.clinic.tenancy.TenantContext;
 import com.goram.clinic.tenant.Tenant;
@@ -37,6 +38,16 @@ public class ClinicaService {
         tenant.setGiro(vacioANull(request.giro()));
         tenant.setTelefono(vacioANull(request.telefono()));
         tenant.setDireccion(vacioANull(request.direccion()));
+        return ClinicaResponse.from(tenantRepository.save(tenant));
+    }
+
+    @Transactional
+    public ClinicaResponse actualizarLogo(String logo, String rolSolicitante) {
+        if (!Rol.ADMIN_CLINICA.name().equals(rolSolicitante)) {
+            throw new ForbiddenException("Solo un administrador puede cambiar el logo de la clínica");
+        }
+        Tenant tenant = actual();
+        tenant.setLogoImagen(ImagenDataUrl.validar(logo, "el logo"));
         return ClinicaResponse.from(tenantRepository.save(tenant));
     }
 

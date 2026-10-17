@@ -22,6 +22,15 @@ public class ClinicaController {
         return clinicaService.obtener();
     }
 
+    @PutMapping("/logo")
+    public ClinicaResponse actualizarLogo(@RequestBody LogoRequest request,
+                                          @AuthenticationPrincipal JwtPrincipal principal) {
+        return clinicaService.actualizarLogo(request.logoImagen(), principal.rol());
+    }
+
+    public record LogoRequest(String logoImagen) {
+    }
+
     @PutMapping
     public ClinicaResponse actualizar(@Valid @RequestBody ClinicaRequest request,
                                       @AuthenticationPrincipal JwtPrincipal principal) {

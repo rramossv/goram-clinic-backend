@@ -11,7 +11,8 @@ public record ClinicaResponse(
         String giro,
         String telefono,
         String direccion,
-        String tipoPractica) {
+        String tipoPractica,
+        String logoImagen) {
 
     public static ClinicaResponse from(Tenant tenant) {
         return new ClinicaResponse(
@@ -22,6 +23,7 @@ public record ClinicaResponse(
                 tenant.getGiro(),
                 tenant.getTelefono(),
                 tenant.getDireccion(),
-                tenant.getTipoPractica().name());
+                tenant.getTipoPractica().name(),
+                tenant.getLogoImagen());
     }
 }
