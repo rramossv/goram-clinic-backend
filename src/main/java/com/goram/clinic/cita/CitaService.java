@@ -31,6 +31,7 @@ public class CitaService {
     private final UsuarioRepository usuarioRepository;
     private final TenantRepository tenantRepository;
     private final DisponibilidadService disponibilidadService;
+    private final org.springframework.context.ApplicationEventPublisher eventos;
 
     @Transactional
     public CitaResponse crear(CitaRequest request) {
@@ -118,11 +119,17 @@ public class CitaService {
 
     @Transactional
     public CitaResponse cambiarEstado(UUID id, EstadoCita nuevoEstado) {
+        return cambiarEstado(id, nuevoEstado, null);
+    }
+
+    @Transactional
+    public CitaResponse cambiarEstado(UUID id, EstadoCita nuevoEstado, UUID marcadoPor) {
         Cita cita = citaRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Cita no encontrada: " + id));
         // la primera vez que llega o entra a consulta queda la hora: mide la espera
         if (nuevoEstado == EstadoCita.EN_ESPERA && cita.getLlegadaEn() == null) {
             cita.setLlegadaEn(Instant.now());
+            eventos.publishEvent(new CitaLlegoEvent(cita.getId(), TenantContext.getTenantId(), marcadoPor));
         }
         if (nuevoEstado == EstadoCita.EN_CONSULTA) {
             if (cita.getLlegadaEn() == null) {

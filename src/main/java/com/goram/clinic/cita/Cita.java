@@ -67,6 +67,9 @@ public class Cita {
     @Column(name = "atencion_inicio_en")
     private Instant atencionInicioEn;
 
+    @Column(name = "aviso_push_enviado_en")
+    private Instant avisoPushEnviadoEn;
+
     @Column(name = "recordatorio_enviado_en")
     private Instant recordatorioEnviadoEn;
 

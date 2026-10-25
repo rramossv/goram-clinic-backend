@@ -10,6 +10,14 @@ public interface CitaRepository extends JpaRepository<Cita, UUID> {
 
     List<Cita> findAllByOrderByFechaHoraAsc();
 
+    @Query("SELECT c FROM Cita c JOIN FETCH c.doctor JOIN FETCH c.paciente WHERE c.avisoPushEnviadoEn IS NULL "
+            + "AND c.estado IN :estados AND c.fechaHora BETWEEN :desde AND :hasta ORDER BY c.fechaHora")
+    List<Cita> findProximasSinAvisoPush(java.util.Collection<EstadoCita> estados, Instant desde, Instant hasta);
+
+    @Query("SELECT c FROM Cita c JOIN FETCH c.doctor JOIN FETCH c.paciente WHERE c.estado IN :estados "
+            + "AND c.fechaHora >= :desde AND c.fechaHora < :hasta ORDER BY c.fechaHora")
+    List<Cita> findDelDia(java.util.Collection<EstadoCita> estados, Instant desde, Instant hasta);
+
     List<Cita> findByDoctorIdOrderByFechaHoraAsc(UUID doctorId);
 
     // usado para detectar traslapes: candidatas dentro de una ventana alrededor

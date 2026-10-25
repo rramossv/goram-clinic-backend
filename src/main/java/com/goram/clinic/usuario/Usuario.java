@@ -72,6 +72,20 @@ public class Usuario {
     @Column(name = "firma_imagen", columnDefinition = "TEXT")
     private String firmaImagen;
 
+    // Avisos push (V21): minutos antes de cada cita (0 = sin aviso), llegada a
+    // sala de espera y resumen de la manana.
+    @Column(name = "aviso_cita_minutos", nullable = false)
+    @Builder.Default
+    private short avisoCitaMinutos = 15;
+
+    @Column(name = "aviso_llegada", nullable = false)
+    @Builder.Default
+    private boolean avisoLlegada = true;
+
+    @Column(name = "resumen_diario", nullable = false)
+    @Builder.Default
+    private boolean resumenDiario = true;
+
     @Column(name = "password_reset_token")
     private String passwordResetToken;
 

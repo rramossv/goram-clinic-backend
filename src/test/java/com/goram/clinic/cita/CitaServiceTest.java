@@ -48,7 +48,7 @@ class CitaServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CitaService(citaRepository, pacienteRepository, usuarioRepository, tenantRepository, org.mockito.Mockito.mock(com.goram.clinic.agenda.DisponibilidadService.class));
+        service = new CitaService(citaRepository, pacienteRepository, usuarioRepository, tenantRepository, org.mockito.Mockito.mock(com.goram.clinic.agenda.DisponibilidadService.class), org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class));
         TenantContext.set(tenantId, false);
     }
 

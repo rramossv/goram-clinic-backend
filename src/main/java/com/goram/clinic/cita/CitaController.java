@@ -46,8 +46,9 @@ public class CitaController {
     }
 
     @PatchMapping("/{id}/estado")
-    public CitaResponse cambiarEstado(@PathVariable UUID id, @Valid @RequestBody CambiarEstadoRequest request) {
-        return citaService.cambiarEstado(id, request.estado());
+    public CitaResponse cambiarEstado(@PathVariable UUID id, @Valid @RequestBody CambiarEstadoRequest request,
+                                      @org.springframework.security.core.annotation.AuthenticationPrincipal com.goram.clinic.security.JwtPrincipal principal) {
+        return citaService.cambiarEstado(id, request.estado(), principal != null ? principal.usuarioId() : null);
     }
 
     @PostMapping("/{id}/recordatorio")

@@ -81,7 +81,7 @@ class FuncionalidadCompletaTest {
         CitaRepository citas = mock(CitaRepository.class);
         PacienteRepository pacientes = mock(PacienteRepository.class);
         UsuarioRepository usuarios = mock(UsuarioRepository.class);
-        CitaService service = new CitaService(citas, pacientes, usuarios, mock(TenantRepository.class), mock(DisponibilidadService.class));
+        CitaService service = new CitaService(citas, pacientes, usuarios, mock(TenantRepository.class), mock(DisponibilidadService.class), mock(org.springframework.context.ApplicationEventPublisher.class));
 
         Usuario dra = doctor();
         Paciente paciente = Paciente.builder().id(UUID.randomUUID()).tenant(tenant).nombre("Ana").build();
@@ -106,7 +106,7 @@ class FuncionalidadCompletaTest {
     void noSeReprogramaUnaCitaYaAtendida() {
         CitaRepository citas = mock(CitaRepository.class);
         CitaService service = new CitaService(citas, mock(PacienteRepository.class), mock(UsuarioRepository.class),
-                mock(TenantRepository.class), mock(DisponibilidadService.class));
+                mock(TenantRepository.class), mock(DisponibilidadService.class), mock(org.springframework.context.ApplicationEventPublisher.class));
         Cita cita = cita(EstadoCita.COMPLETADA, doctor(), Paciente.builder().id(UUID.randomUUID()).build());
         when(citas.findById(cita.getId())).thenReturn(Optional.of(cita));
 

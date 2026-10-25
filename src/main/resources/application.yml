@@ -56,6 +56,13 @@ recordatorios:
   cron: ${RECORDATORIOS_CRON:0 */15 * * * *}
   nombre-remitente: ${RECORDATORIOS_NOMBRE_REMITENTE:GoRam Clinic}
 
+push:
+  # Contacto que exige el estandar VAPID ("mailto:" o https). Cambiar por el
+  # correo real de soporte en produccion.
+  contacto: ${PUSH_CONTACTO:mailto:soporte@goramclinic.com}
+  intervalo-ms: ${PUSH_INTERVALO_MS:60000}
+  cron-resumen: ${PUSH_CRON_RESUMEN:0 30 6 * * *}
+
 cors:
   # Vite corre en :5173 por defecto; separar por coma si hay mas de un origen.
   allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
