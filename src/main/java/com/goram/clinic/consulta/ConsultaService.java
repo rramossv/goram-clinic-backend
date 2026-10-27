@@ -155,7 +155,7 @@ public class ConsultaService {
         consulta.setProximoControl(r.proximoControl());
     }
 
-    static String nuevoCodigoVerificacion() {
+    public static String nuevoCodigoVerificacion() {
         char[] codigo = new char[10];
         for (int i = 0; i < codigo.length; i++) {
             codigo[i] = ALFABETO_CODIGO[RANDOM.nextInt(ALFABETO_CODIGO.length)];

@@ -8,7 +8,7 @@ spring:
     locale-resolver: fixed
 
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:goram_clinic_dev}
+    url: jdbc:postgresql://${DB_HOST:${PGHOST:localhost}}:${DB_PORT:${PGPORT:5432}}/${DB_NAME:${PGDATABASE:goram_clinic_dev}}
     username: ${DB_USER:goram_clinic}
     password: ${DB_PASSWORD:goram_clinic_dev}
 
@@ -23,6 +23,11 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # En produccion las migraciones corren con el dueno de la base
+    # (SPRING_FLYWAY_USER / SPRING_FLYWAY_PASSWORD) y crean el rol de la app
+    # (V22) con esta clave. Vacia en desarrollo: V22 no hace nada.
+    placeholders:
+      app_password: ${APP_DB_PASSWORD:}
 
   mail:
     host: smtp.gmail.com
@@ -63,6 +68,11 @@ push:
   intervalo-ms: ${PUSH_INTERVALO_MS:60000}
   cron-resumen: ${PUSH_CRON_RESUMEN:0 30 6 * * *}
 
+demo:
+  # true en el servidor publicado: crea la cuenta de demostracion la primera vez
+  sembrar: ${DEMO_SEED:false}
+  password: ${DEMO_PASSWORD:Demo12345}
+
 asistente:
   # Sin clave el asistente de la pagina publica responde con su guia local
   # (respuestas preparadas). Con clave responde Claude con los mismos hechos.
@@ -79,7 +89,9 @@ frontend:
   url: ${FRONTEND_URL:http://localhost:5173}
 
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:${SERVER_PORT:8080}}
+  # detras del proxy de Railway: IP real del visitante (limite del asistente)
+  forward-headers-strategy: framework
 
 management:
   endpoints:
