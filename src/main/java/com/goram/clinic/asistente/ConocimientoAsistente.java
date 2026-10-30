@@ -36,7 +36,7 @@ public final class ConocimientoAsistente {
     public static final List<Tema> GUIA = List.of(
             new Tema("guia-1", List.of(), """
                     Paso 1 de 5 · La hoja del día. Al entrar ve sus pacientes de hoy en orden de hora, quién ya llegó a sala de espera y cuánto lleva esperando. \
-                    Cada paciente tiene un código de colores, como en un archivo físico, para reconocerlo de un vistazo.""",
+                    Con un toque marca que el paciente llegó o abre su consulta.""",
                     "hoja-del-dia", List.of("Siguiente paso", "¿Cuánto cuesta?")),
             new Tema("guia-2", List.of(), """
                     Paso 2 de 5 · Agendar. En Agenda toque "Nueva cita" o una hora libre, escribe el nombre del paciente (o lo registra ahí mismo) y listo. \
