@@ -61,6 +61,11 @@ public class Factura {
     private BigDecimal total;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "modo_iva", nullable = false)
+    @Builder.Default
+    private com.goram.clinic.tenant.ModoIva modoIva = com.goram.clinic.tenant.ModoIva.AGREGADO;
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default
     private EstadoFactura estado = EstadoFactura.PENDIENTE;

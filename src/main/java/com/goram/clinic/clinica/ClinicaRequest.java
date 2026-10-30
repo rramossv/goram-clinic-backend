@@ -9,5 +9,7 @@ public record ClinicaRequest(
         @Size(max = 20) String nrc,
         @Size(max = 255) String giro,
         @Size(max = 30) String telefono,
-        @Size(max = 500) String direccion) {
+        @Size(max = 500) String direccion,
+        // opcional: si no viene, se conserva el actual
+        com.goram.clinic.tenant.ModoIva modoIva) {
 }

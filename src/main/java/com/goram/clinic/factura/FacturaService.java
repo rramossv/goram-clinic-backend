@@ -8,6 +8,8 @@ import com.goram.clinic.suscripcion.Suscripcion;
 import com.goram.clinic.suscripcion.SuscripcionRepository;
 import com.goram.clinic.tenancy.TenantContext;
 import com.goram.clinic.tenant.TenantRepository;
+import com.goram.clinic.tenant.ModoIva;
+import com.goram.clinic.tenant.Tenant;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -21,9 +23,32 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class FacturaService {
 
-    // CLAUDE.md seccion 6: el IVA se calcula sobre el monto ANTES de
-    // impuesto, no incluido.
     private static final BigDecimal TASA_IVA = new BigDecimal("0.13");
+    private static final BigDecimal UNO_MAS_IVA = BigDecimal.ONE.add(TASA_IVA);
+
+    /** Base sin IVA, IVA y total de una venta. */
+    public record Totales(BigDecimal subtotal, BigDecimal iva, BigDecimal total) {
+    }
+
+    /**
+     * suma: lo que dan los precios de lista por sus cantidades. Con IVA
+     * agregado el 13 % se calcula sobre la base (CLAUDE.md seccion 6); con IVA
+     * incluido se desglosa del total, que no cambia.
+     */
+    public static Totales calcular(BigDecimal suma, ModoIva modo) {
+        BigDecimal s = suma.setScale(2, RoundingMode.HALF_UP);
+        return switch (modo) {
+            case AGREGADO -> {
+                BigDecimal iva = s.multiply(TASA_IVA).setScale(2, RoundingMode.HALF_UP);
+                yield new Totales(s, iva, s.add(iva));
+            }
+            case INCLUIDO -> {
+                BigDecimal base = s.divide(UNO_MAS_IVA, 2, RoundingMode.HALF_UP);
+                yield new Totales(base, s.subtract(base), s);
+            }
+            case NO_APLICA -> new Totales(s, BigDecimal.ZERO.setScale(2), s);
+        };
+    }
 
     private final FacturaRepository facturaRepository;
     private final PacienteRepository pacienteRepository;
@@ -46,6 +71,12 @@ public class FacturaService {
             }
         }
 
+        Tenant tenant = tenantRepository.getReferenceById(TenantContext.getTenantId());
+        ModoIva modoIva = tenant.getModoIva() != null ? tenant.getModoIva() : ModoIva.INCLUIDO;
+        if (tipoDte == TipoDte.FE && modoIva == ModoIva.NO_APLICA) {
+            throw new BadRequestException("Para emitir factura electrónica la clínica debe estar inscrita en IVA. Cámbielo en Configuración.");
+        }
+
         List<FacturaItem> items = new ArrayList<>();
         BigDecimal subtotal = BigDecimal.ZERO;
         for (FacturaItemRequest itemRequest : request.items()) {
@@ -61,16 +92,16 @@ public class FacturaService {
                     .build());
         }
 
-        BigDecimal iva = subtotal.multiply(TASA_IVA).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal total = subtotal.add(iva);
+        Totales totales = calcular(subtotal, modoIva);
 
         Factura factura = Factura.builder()
-                .tenant(tenantRepository.getReferenceById(TenantContext.getTenantId()))
+                .tenant(tenant)
+                .modoIva(modoIva)
                 .paciente(paciente)
                 .tipoDte(tipoDte)
-                .subtotal(subtotal)
-                .iva(iva)
-                .total(total)
+                .subtotal(totales.subtotal())
+                .iva(totales.iva())
+                .total(totales.total())
                 // SIMPLE no se transmite a Hacienda: queda emitida de inmediato.
                 // FE necesita el paso adicional de emision (ver EmisorDTE).
                 .estado(tipoDte == TipoDte.SIMPLE ? EstadoFactura.EMITIDA : EstadoFactura.PENDIENTE)

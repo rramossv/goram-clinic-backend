@@ -38,6 +38,9 @@ public class ClinicaService {
         tenant.setGiro(vacioANull(request.giro()));
         tenant.setTelefono(vacioANull(request.telefono()));
         tenant.setDireccion(vacioANull(request.direccion()));
+        if (request.modoIva() != null) {
+            tenant.setModoIva(request.modoIva());
+        }
         return ClinicaResponse.from(tenantRepository.save(tenant));
     }
 

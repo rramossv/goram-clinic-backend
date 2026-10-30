@@ -56,6 +56,11 @@ public class Tenant {
     @Builder.Default
     private TipoPractica tipoPractica = TipoPractica.CLINICA;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "modo_iva", nullable = false)
+    @Builder.Default
+    private ModoIva modoIva = ModoIva.INCLUIDO;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     @Builder.Default
     private Instant creadoEn = Instant.now();

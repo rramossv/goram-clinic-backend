@@ -15,7 +15,8 @@ public record FacturaResponse(
         BigDecimal total,
         String estado,
         List<FacturaItemResponse> items,
-        Instant creadoEn) {
+        Instant creadoEn,
+        String modoIva) {
 
     public static FacturaResponse from(Factura factura) {
         return new FacturaResponse(
@@ -28,6 +29,7 @@ public record FacturaResponse(
                 factura.getTotal(),
                 factura.getEstado().name(),
                 factura.getItems().stream().map(FacturaItemResponse::from).toList(),
-                factura.getCreadoEn());
+                factura.getCreadoEn(),
+                factura.getModoIva().name());
     }
 }

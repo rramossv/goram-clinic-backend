@@ -13,6 +13,7 @@ import com.goram.clinic.suscripcion.EstadoSuscripcion;
 import com.goram.clinic.suscripcion.Suscripcion;
 import com.goram.clinic.suscripcion.SuscripcionRepository;
 import com.goram.clinic.tenancy.TenantContext;
+import com.goram.clinic.tenant.ModoIva;
 import com.goram.clinic.tenant.Tenant;
 import com.goram.clinic.tenant.TenantRepository;
 import java.math.BigDecimal;
@@ -66,7 +67,7 @@ class FacturaServiceTest {
     @Test
     void calculaSubtotalIvaYTotalCorrectamente() {
         when(pacienteRepository.findById(pacienteId)).thenReturn(Optional.of(paciente()));
-        when(tenantRepository.getReferenceById(tenantId)).thenReturn(Tenant.builder().id(tenantId).build());
+        when(tenantRepository.getReferenceById(tenantId)).thenReturn(Tenant.builder().id(tenantId).modoIva(ModoIva.AGREGADO).build());
         when(facturaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         FacturaRequest request = new FacturaRequest(
@@ -85,7 +86,7 @@ class FacturaServiceTest {
     @Test
     void sumaVariosItemsAntesDeAplicarElIva() {
         when(pacienteRepository.findById(pacienteId)).thenReturn(Optional.of(paciente()));
-        when(tenantRepository.getReferenceById(tenantId)).thenReturn(Tenant.builder().id(tenantId).build());
+        when(tenantRepository.getReferenceById(tenantId)).thenReturn(Tenant.builder().id(tenantId).modoIva(ModoIva.AGREGADO).build());
         when(facturaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         FacturaRequest request = new FacturaRequest(
@@ -127,7 +128,7 @@ class FacturaServiceTest {
     @Test
     void permiteFacturaElectronicaSiElPlanLaIncluye() {
         when(pacienteRepository.findById(pacienteId)).thenReturn(Optional.of(paciente()));
-        when(tenantRepository.getReferenceById(tenantId)).thenReturn(Tenant.builder().id(tenantId).build());
+        when(tenantRepository.getReferenceById(tenantId)).thenReturn(Tenant.builder().id(tenantId).modoIva(ModoIva.AGREGADO).build());
         when(facturaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         Plan planProfesional = Plan.builder().codigo("PROFESIONAL").incluyeFacturacionElectronica(true).build();
         Suscripcion suscripcion = Suscripcion.builder()
@@ -145,5 +146,49 @@ class FacturaServiceTest {
         FacturaResponse response = facturaService.crear(request);
 
         assertThat(response.total()).isEqualByComparingTo("56.50");
+    }
+
+    @Test
+    void conIvaIncluidoElPacientePagaElPrecioYElIvaSeDesglosa() {
+        when(pacienteRepository.findById(pacienteId)).thenReturn(Optional.of(paciente()));
+        when(tenantRepository.getReferenceById(tenantId)).thenReturn(Tenant.builder().id(tenantId).modoIva(ModoIva.INCLUIDO).build());
+        when(facturaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        FacturaResponse response = facturaService.crear(new FacturaRequest(pacienteId, TipoDte.SIMPLE,
+                List.of(new FacturaItemRequest("Consulta", 1, new BigDecimal("40.00")))));
+
+        // 40.00 / 1.13 = 35.40 de base y 4.60 de IVA: el total sigue siendo 40
+        assertThat(response.total()).isEqualByComparingTo("40.00");
+        assertThat(response.subtotal()).isEqualByComparingTo("35.40");
+        assertThat(response.iva()).isEqualByComparingTo("4.60");
+        assertThat(response.modoIva()).isEqualTo("INCLUIDO");
+    }
+
+    @Test
+    void sinInscripcionEnIvaNoSeCobraIvaNiSePermiteFacturaElectronica() {
+        when(pacienteRepository.findById(pacienteId)).thenReturn(Optional.of(paciente()));
+        when(tenantRepository.getReferenceById(tenantId)).thenReturn(Tenant.builder().id(tenantId).modoIva(ModoIva.NO_APLICA).build());
+        when(facturaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        FacturaResponse response = facturaService.crear(new FacturaRequest(pacienteId, TipoDte.SIMPLE,
+                List.of(new FacturaItemRequest("Consulta", 1, new BigDecimal("40.00")))));
+        assertThat(response.iva()).isEqualByComparingTo("0.00");
+        assertThat(response.total()).isEqualByComparingTo("40.00");
+
+        Plan conDte = Plan.builder().codigo("CONSULTORIO_PRO").incluyeFacturacionElectronica(true).build();
+        when(suscripcionRepository.findByTenantId(tenantId)).thenReturn(Optional.of(
+                Suscripcion.builder().plan(conDte).estado(EstadoSuscripcion.ACTIVA).proximaFechaCobro(Instant.now()).build()));
+        assertThatThrownBy(() -> facturaService.crear(new FacturaRequest(pacienteId, TipoDte.FE,
+                List.of(new FacturaItemRequest("Consulta", 1, new BigDecimal("40.00"))))))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("inscrita en IVA");
+    }
+
+    @Test
+    void elDesgloseCuadraSiempreAlCentavo() {
+        for (String precio : new String[] {"0.01", "1.00", "35.00", "45.50", "99.99", "125.00", "333.33"}) {
+            var t = FacturaService.calcular(new BigDecimal(precio), ModoIva.INCLUIDO);
+            assertThat(t.subtotal().add(t.iva())).isEqualByComparingTo(t.total());
+            assertThat(t.total()).isEqualByComparingTo(precio);
+        }
     }
 }
