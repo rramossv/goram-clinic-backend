@@ -71,7 +71,7 @@ public class AvisosPushService {
                 continue;
             }
             Cita primera = citas.get(0);
-            String titulo = "Buenos días: hoy tenés " + citas.size() + (citas.size() == 1 ? " cita" : " citas");
+            String titulo = "Buenos días: hoy tiene " + citas.size() + (citas.size() == 1 ? " cita" : " citas");
             String cuerpo = "La primera a las " + hora(primera.getFechaHora()) + " con " + primera.getPaciente().getNombre()
                     + (citas.size() > 1 ? "; la última a las " + hora(citas.get(citas.size() - 1).getFechaHora()) : "") + ".";
             pushService.enviarAUsuario(doctor.getId(), new PushService.Mensaje(titulo, cuerpo, "/panel", "resumen-" + dia));

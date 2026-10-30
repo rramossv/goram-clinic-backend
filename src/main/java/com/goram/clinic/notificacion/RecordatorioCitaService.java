@@ -76,10 +76,10 @@ public class RecordatorioCitaService {
     private void enviarRecordatorio(Cita cita, String email) {
         String nombreClinica = cita.getTenant().getNombre();
         String fecha = FORMATO_FECHA.format(cita.getFechaHora());
-        String asunto = "Recordatorio de tu cita en " + nombreClinica;
+        String asunto = "Recordatorio de su cita en " + nombreClinica;
         String cuerpo = """
                 <p>Hola %s,</p>
-                <p>Te recordamos tu cita en <strong>%s</strong> el <strong>%s</strong> con %s.</p>
+                <p>Le recordamos su cita en <strong>%s</strong> el <strong>%s</strong> con %s.</p>
                 <p>Si necesitas reprogramar o cancelar, contacta directamente a la clinica.</p>
                 """.formatted(cita.getPaciente().getNombre(), nombreClinica, fecha, cita.getDoctor().getNombre());
 

@@ -89,7 +89,7 @@ public class PushController {
     public ResponseEntity<Integer> prueba(@AuthenticationPrincipal JwtPrincipal principal) {
         int enviados = pushService.enviarAUsuario(principal.usuarioId(), new PushService.Mensaje(
                 "¡Listo! Los avisos funcionan",
-                "Así te vamos a avisar de tu próxima cita y cuando un paciente llegue a sala de espera.",
+                "Así le avisaremos de su próxima cita y cuando un paciente llegue a sala de espera.",
                 "/panel",
                 "prueba"));
         if (enviados == 0) {

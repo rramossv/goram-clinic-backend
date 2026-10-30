@@ -52,7 +52,7 @@ public final class ConocimientoAsistente {
                     "receta", List.of("Siguiente paso", "¿Cómo verifica la farmacia?")),
             new Tema("guia-5", List.of(), """
                     Paso 5 de 5 · Su teléfono le avisa. Antes de cada cita, cuando un paciente llega y cada mañana con el resumen del día. \
-                    Se activan en Mi perfil, en "Avisos en tu teléfono". ¿Tiene otra duda?""",
+                    Se activan en Mi perfil, en "Avisos en su teléfono". ¿Tiene otra duda?""",
                     "avisos", List.of("¿Cómo activo los avisos en el teléfono?", "¿Dónde pongo mi firma y mi logo?")));
 
     public static final List<Tema> TEMAS = List.of(
@@ -68,7 +68,7 @@ public final class ConocimientoAsistente {
                     "receta", List.of("¿Cómo hago una receta?", "¿Cómo activo los avisos en el teléfono?")),
             new Tema("contrasena", List.of("contrasena", "clave", "password", "olvide"),
                     """
-                    Su contraseña se cambia en Mi perfil, en la sección de contraseña. Si la olvidó, en la pantalla de ingreso toque "¿Olvidaste tu contraseña?" \
+                    Su contraseña se cambia en Mi perfil, en la sección de contraseña. Si la olvidó, en la pantalla de ingreso toque "¿La olvidó?" \
                     y le llega un enlace a su correo.""",
                     null, List.of("¿Dónde pongo mi firma y mi logo?", "Enséñeme a usarlo")),
             new Tema("soporte", List.of("soporte", "hablar con alguien", "una persona", "contacto", "contactar", "correo", "problema", "error", "falla", "no funciona", "reclamo"),
@@ -111,7 +111,7 @@ public final class ConocimientoAsistente {
                     "agenda", List.of("¿Me avisa de mis citas?", "¿Puedo tener varios médicos?")),
             new Tema("avisos", List.of("avisa", "aviso", "avisos", "notificacion", "notificaciones", "recordatorio", "recordatorios", "alerta", "activo los avisos"),
                     """
-                    Se activan en Mi perfil, en "Avisos en tu teléfono": toque activar y acepte el permiso del navegador. \
+                    Se activan en Mi perfil, en "Avisos en su teléfono": toque activar y acepte el permiso del navegador. \
                     Su teléfono le avisa antes de cada cita (usted elige cuántos minutos antes), cuando un paciente llega a sala de espera y cada mañana a las 6:30 con el resumen del día. \
                     En iPhone, primero agregue GoRam Clinic a la pantalla de inicio desde Safari.""",
                     "avisos", List.of("¿Funciona en el teléfono?", "Enséñeme a usarlo")),

@@ -49,7 +49,7 @@ public class SuscripcionService {
                 .filter(Plan::isActivo)
                 .orElseThrow(() -> new BadRequestException("Plan no válido: " + planCodigo));
         if (nuevo.getId().equals(suscripcion.getPlan().getId())) {
-            throw new ConflictException("Ya estas en el plan " + nuevo.getNombre());
+            throw new ConflictException("Ya está en el plan " + nuevo.getNombre());
         }
 
         long usuarios = usuarioRepository.countByActivoTrue();
@@ -57,15 +57,15 @@ public class SuscripcionService {
         long pacientes = pacienteRepository.countByActivoTrue();
         if (nuevo.getLimiteUsuarios() != null && usuarios > nuevo.getLimiteUsuarios()) {
             throw new ConflictException("El plan " + nuevo.getNombre() + " permite " + nuevo.getLimiteUsuarios()
-                    + " usuarios y tenés " + usuarios + " activos. Desactivá usuarios antes de cambiar.");
+                    + " usuarios y tiene " + usuarios + " activos. Desactive usuarios antes de cambiar.");
         }
         if (nuevo.getLimiteDoctores() != null && medicos > nuevo.getLimiteDoctores()) {
             throw new ConflictException("El plan " + nuevo.getNombre() + " permite " + nuevo.getLimiteDoctores()
-                    + " médicos y tenés " + medicos + " activos. Desactivá médicos antes de cambiar.");
+                    + " médicos y tiene " + medicos + " activos. Desactive médicos antes de cambiar.");
         }
         if (nuevo.getLimitePacientes() != null && pacientes > nuevo.getLimitePacientes()) {
             throw new ConflictException("El plan " + nuevo.getNombre() + " permite " + nuevo.getLimitePacientes()
-                    + " pacientes activos y tenes " + pacientes + ".");
+                    + " pacientes activos y tiene " + pacientes + ".");
         }
 
         suscripcion.setPlan(nuevo);

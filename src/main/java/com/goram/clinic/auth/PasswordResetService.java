@@ -41,11 +41,11 @@ public class PasswordResetService {
             String enlace = frontendUrl + "/restablecer-password?token=" + token;
             String cuerpo = """
                     <p>Hola %s,</p>
-                    <p>Recibimos una solicitud para restablecer tu contrasena en GoRam Clinic.</p>
+                    <p>Recibimos una solicitud para restablecer su contraseña en GoRam Clinic.</p>
                     <p><a href="%s">Hace click aqui para elegir una nueva contrasena</a></p>
                     <p>Este enlace vence en 1 hora. Si no pediste esto, podes ignorar este correo.</p>
                     """.formatted(usuario.getNombre(), enlace);
-            emailSender.enviar(usuario.getEmail(), "Restablecer tu contrasena de GoRam Clinic", cuerpo);
+            emailSender.enviar(usuario.getEmail(), "Restablecer su contraseña de GoRam Clinic", cuerpo);
         });
     }
 

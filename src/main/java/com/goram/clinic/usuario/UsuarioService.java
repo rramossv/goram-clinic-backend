@@ -72,7 +72,7 @@ public class UsuarioService {
             throw new ForbiddenException("Solo un administrador de la clínica puede activar o desactivar personal");
         }
         if (id.equals(usuarioSolicitanteId)) {
-            throw new BadRequestException("No podes activar o desactivar tu propio usuario");
+            throw new BadRequestException("No puede activar o desactivar su propio usuario");
         }
 
         Usuario usuario = usuarioRepository.findById(id)
@@ -101,7 +101,7 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Usuario no encontrado: " + id));
         if (id.equals(usuarioSolicitanteId) && usuario.getRol() != request.rol()) {
-            throw new BadRequestException("No podes cambiar tu propio rol");
+            throw new BadRequestException("No puede cambiar su propio rol");
         }
 
         boolean atiende = switch (request.rol()) {
@@ -150,7 +150,7 @@ public class UsuarioService {
             throw new ForbiddenException("Solo un administrador de la clínica puede restablecer la contraseña de otro usuario");
         }
         if (id.equals(usuarioSolicitanteId)) {
-            throw new BadRequestException("Para tu propia cuenta usá «Cambiar mi contraseña»");
+            throw new BadRequestException("Para su propia cuenta use «Cambiar mi contraseña» en Mi perfil");
         }
 
         Usuario usuario = usuarioRepository.findById(id)
