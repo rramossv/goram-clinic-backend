@@ -79,6 +79,12 @@ asistente:
   anthropic-api-key: ${ANTHROPIC_API_KEY:}
   modelo: ${ASISTENTE_MODELO:claude-opus-5-5}
 
+pagos:
+  # Mientras no este conectada la pasarela real (Wompi), los cobros solo se
+  # aprueban si esto es true: desarrollo y demostraciones. En produccion se
+  # deja en false para que nadie active una clinica sin pagar.
+  simulados: ${PAGOS_SIMULADOS:false}
+
 escriba:
   # Ordena el dictado de la consulta en la nota clinica (usa la misma
   # ANTHROPIC_API_KEY). Sin clave el boton aparece desactivado con su motivo.

@@ -34,6 +34,7 @@ public class SuscripcionService {
     private final PlanRepository planRepository;
     private final UsuarioRepository usuarioRepository;
     private final PacienteRepository pacienteRepository;
+    private final AccesoSuscripcion acceso;
 
     // El cambio aplica de inmediato; el nuevo precio se cobra en la proxima
     // renovacion. Bajar de plan exige que lo que ya existe quepa en el nuevo.
@@ -68,13 +69,14 @@ public class SuscripcionService {
         }
 
         suscripcion.setPlan(nuevo);
-        return SuscripcionResponse.from(suscripcionRepository.save(suscripcion));
+        Suscripcion guardada = suscripcionRepository.save(suscripcion);
+        return SuscripcionResponse.from(guardada, acceso.requierePago(guardada));
     }
 
     @Transactional(readOnly = true)
     public SuscripcionResponse obtenerActual() {
         return suscripcionRepository.findByTenantId(TenantContext.getTenantId())
-                .map(SuscripcionResponse::from)
+                .map(s -> SuscripcionResponse.from(s, acceso.requierePago(s)))
                 .orElseThrow(() -> new NotFoundException("No hay suscripción para esta clínica"));
     }
 
@@ -104,8 +106,9 @@ public class SuscripcionService {
             suscripcion.setEstado(EstadoSuscripcion.ACTIVA);
             suscripcion.setProximaFechaCobro(Instant.now().plus(DIAS_CICLO_FACTURACION, ChronoUnit.DAYS));
             suscripcionRepository.save(suscripcion);
+            acceso.olvidar(suscripcion.getTenant().getId());
         }
 
-        return PagoResponse.from(pago);
+        return PagoResponse.from(pago, resultado.exitoso() ? null : resultado.mensaje());
     }
 }

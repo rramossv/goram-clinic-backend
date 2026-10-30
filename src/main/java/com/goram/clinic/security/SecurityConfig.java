@@ -1,5 +1,7 @@
 package com.goram.clinic.security;
 
+import com.goram.clinic.suscripcion.AccesoSuscripcion;
+import com.goram.clinic.suscripcion.SuscripcionAccesoFilter;
 import com.goram.clinic.tenancy.TenantContextFilter;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -66,7 +68,8 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http,
                                             JwtAuthenticationFilter jwtAuthenticationFilter,
                                             TenantContextFilter tenantContextFilter,
-                                            CorsConfigurationSource corsConfigurationSource) throws Exception {
+                                            CorsConfigurationSource corsConfigurationSource,
+                                            AccesoSuscripcion accesoSuscripcion) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .csrf(csrf -> csrf.disable())
@@ -90,7 +93,9 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterAfter(tenantContextFilter, JwtAuthenticationFilter.class);
+                .addFilterAfter(tenantContextFilter, JwtAuthenticationFilter.class)
+                // sin suscripcion al dia: 402 en todo menos lo necesario para pagar
+                .addFilterAfter(new SuscripcionAccesoFilter(accesoSuscripcion), TenantContextFilter.class);
         return http.build();
     }
 }

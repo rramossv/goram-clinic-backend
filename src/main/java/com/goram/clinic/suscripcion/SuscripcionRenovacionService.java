@@ -27,12 +27,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class SuscripcionRenovacionService {
 
     private static final int DIAS_CICLO_FACTURACION = 30;
-    private static final int DIAS_GRACIA_SUSPENSION = 5;
 
     private final SuscripcionRepository suscripcionRepository;
     private final PagoRepository pagoRepository;
     private final TenantRepository tenantRepository;
     private final ProcesadorPago procesadorPago;
+    private final AccesoSuscripcion acceso;
 
     @Transactional
     public void renovarActivasVencidas() {
@@ -61,22 +61,23 @@ public class SuscripcionRenovacionService {
                 log.warn("Renovacion fallida para suscripcion {}: pago {}", suscripcion.getId(), pago.getId());
             }
             suscripcionRepository.save(suscripcion);
+            acceso.olvidar(suscripcion.getTenant().getId());
         }
     }
 
     @Transactional
     public void suspenderPendientesVencidas() {
-        Instant limiteGracia = Instant.now().minus(DIAS_GRACIA_SUSPENSION, ChronoUnit.DAYS);
+        Instant limiteGracia = Instant.now().minus(AccesoSuscripcion.DIAS_GRACIA, ChronoUnit.DAYS);
         List<Suscripcion> pendientesVencidas = suscripcionRepository
                 .findByEstadoAndProximaFechaCobroLessThanEqual(EstadoSuscripcion.PENDIENTE_PAGO, limiteGracia);
 
         for (Suscripcion suscripcion : pendientesVencidas) {
             suscripcion.setEstado(EstadoSuscripcion.SUSPENDIDA);
             suscripcionRepository.save(suscripcion);
-
+            // no se suspende el tenant: la clinica debe poder ingresar para pagar
+            // y reactivarse; AccesoSuscripcion bloquea todo lo demas
             Tenant tenant = suscripcion.getTenant();
-            tenant.setEstado(EstadoTenant.SUSPENDIDO);
-            tenantRepository.save(tenant);
+            acceso.olvidar(tenant.getId());
 
             log.warn("Clinica {} suspendida por falta de pago (suscripcion {})", tenant.getId(), suscripcion.getId());
         }

@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 // stack HTTP real (filtros + JWT + RLS de Postgres), no contra repositorios
 // mockeados, porque es la unica forma de detectar un WHERE faltante o una
 // politica RLS mal escrita.
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = "pagos.simulados=true")
 @AutoConfigureMockMvc
 class RlsIsolationTest {
 
@@ -45,6 +45,7 @@ class RlsIsolationTest {
                 if (tenantId == null) continue;
                 jdbcTemplate.update("DELETE FROM pacientes WHERE tenant_id = ?", tenantId);
                 jdbcTemplate.update("DELETE FROM usuarios WHERE tenant_id = ?", tenantId);
+                jdbcTemplate.update("DELETE FROM pagos WHERE tenant_id = ?", tenantId);
                 jdbcTemplate.update("DELETE FROM suscripciones WHERE tenant_id = ?", tenantId);
                 jdbcTemplate.update("DELETE FROM tenants WHERE id = ?", tenantId);
             }
@@ -78,6 +79,9 @@ class RlsIsolationTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String token = objectMapper.readTree(loginJson).get("token").asText();
+        // sin dias de prueba: la clinica paga antes de poder trabajar
+        mockMvc.perform(post("/api/v1/suscripciones/pagar").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
 
         return new Clinica(tenantId, token);
     }

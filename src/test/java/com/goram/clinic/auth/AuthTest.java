@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 // aplica el gate de "usuario desactivado" y "clinica suspendida por falta
 // de pago" (ver AuthService). Si esto se rompe, cualquiera de los dos
 // controles de acceso deja de funcionar en silencio.
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK, properties = "pagos.simulados=true")
 @AutoConfigureMockMvc
 class AuthTest {
 
@@ -42,6 +42,7 @@ class AuthTest {
         try {
             if (tenantId != null) {
                 jdbcTemplate.update("DELETE FROM usuarios WHERE tenant_id = ?", tenantId);
+                jdbcTemplate.update("DELETE FROM pagos WHERE tenant_id = ?", tenantId);
                 jdbcTemplate.update("DELETE FROM suscripciones WHERE tenant_id = ?", tenantId);
                 jdbcTemplate.update("DELETE FROM tenants WHERE id = ?", tenantId);
             }
@@ -84,6 +85,24 @@ class AuthTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    // Sin dias de prueba: registrada pero sin pagar, solo puede ver su
+    // suscripcion y pagar; al pagar se habilita todo de inmediato.
+    @Test
+    void sinPagarElSistemaRespondeQueFaltaElPago() throws Exception {
+        String email = registrarClinica("06142000000009", "admin9@auth-test.com");
+        String token = objectMapper.readTree(login(email, "password123")).get("token").asText();
+
+        mockMvc.perform(get("/api/v1/pacientes").header("Authorization", "Bearer " + token))
+                .andExpect(status().isPaymentRequired());
+        mockMvc.perform(get("/api/v1/suscripciones/actual").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/suscripciones/pagar").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/pacientes").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+    }
+
     @Test
     void rechazaCredencialesIncorrectas() throws Exception {
         String email = registrarClinica("06142000000001", "admin1@auth-test.com");
@@ -112,6 +131,7 @@ class AuthTest {
     void unUsuarioDesactivadoYaNoPuedeIniciarSesion() throws Exception {
         String emailAdmin = registrarClinica("06142000000003", "admin3@auth-test.com");
         String tokenAdmin = objectMapper.readTree(login(emailAdmin, "password123")).get("token").asText();
+        mockMvc.perform(post("/api/v1/suscripciones/pagar").header("Authorization", "Bearer " + tokenAdmin)).andExpect(status().isOk());
 
         String crearDoctorJson = mockMvc.perform(post("/api/v1/usuarios")
                         .header("Authorization", "Bearer " + tokenAdmin)

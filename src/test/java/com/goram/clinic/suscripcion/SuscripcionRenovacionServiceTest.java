@@ -58,7 +58,8 @@ class SuscripcionRenovacionServiceTest {
 
     @org.junit.jupiter.api.BeforeEach
     void setUp() {
-        service = new SuscripcionRenovacionService(suscripcionRepository, pagoRepository, tenantRepository, procesadorPago);
+        service = new SuscripcionRenovacionService(suscripcionRepository, pagoRepository, tenantRepository, procesadorPago,
+                new AccesoSuscripcion(suscripcionRepository, pagoRepository));
     }
 
     @Test
@@ -107,6 +108,27 @@ class SuscripcionRenovacionServiceTest {
     }
 
     @Test
+    void sinPagoNuncaHayAccesoYConRenovacionFallidaHayTresDiasDeGracia() {
+        AccesoSuscripcion acceso = new AccesoSuscripcion(suscripcionRepository, pagoRepository);
+        Suscripcion nueva = suscripcionActiva(EstadoTenant.ACTIVO);
+        nueva.setEstado(EstadoSuscripcion.PENDIENTE_PAGO);
+        nueva.setProximaFechaCobro(Instant.now());
+        when(pagoRepository.existsBySuscripcionIdAndEstado(nueva.getId(), EstadoPago.EXITOSO)).thenReturn(false);
+        // se registro y no pago: bloqueada desde el primer minuto
+        assertThat(acceso.requierePago(nueva)).isTrue();
+
+        Suscripcion renovacion = suscripcionActiva(EstadoTenant.ACTIVO);
+        renovacion.setEstado(EstadoSuscripcion.PENDIENTE_PAGO);
+        when(pagoRepository.existsBySuscripcionIdAndEstado(renovacion.getId(), EstadoPago.EXITOSO)).thenReturn(true);
+        renovacion.setProximaFechaCobro(Instant.now().minus(2, ChronoUnit.DAYS));
+        assertThat(acceso.requierePago(renovacion)).isFalse();
+        renovacion.setProximaFechaCobro(Instant.now().minus(4, ChronoUnit.DAYS));
+        assertThat(acceso.requierePago(renovacion)).isTrue();
+
+        assertThat(acceso.requierePago(suscripcionActiva(EstadoTenant.ACTIVO))).isFalse();
+    }
+
+    @Test
     void suspendeClinicaTrasVencerElPlazoDeGracia() {
         Tenant tenant = Tenant.builder().id(UUID.randomUUID()).estado(EstadoTenant.ACTIVO).build();
         Suscripcion suscripcion = Suscripcion.builder()
@@ -122,8 +144,8 @@ class SuscripcionRenovacionServiceTest {
         service.suspenderPendientesVencidas();
 
         assertThat(suscripcion.getEstado()).isEqualTo(EstadoSuscripcion.SUSPENDIDA);
-        assertThat(tenant.getEstado()).isEqualTo(EstadoTenant.SUSPENDIDO);
-        verify(tenantRepository).save(tenant);
+        // la clinica sigue pudiendo ingresar, pero solo para pagar
+        assertThat(tenant.getEstado()).isEqualTo(EstadoTenant.ACTIVO);
         verify(suscripcionRepository).save(suscripcion);
     }
 }

@@ -37,11 +37,10 @@ public class AuthService {
         Usuario usuario = usuarioRepository.findByEmail(request.email())
                 .orElseThrow(() -> new UnauthorizedException("Credenciales inválidas"));
 
-        // Bloquea sesiones NUEVAS de una clinica suspendida por falta de pago
-        // (ver SuscripcionRenovacionJob). No revoca JWTs ya emitidos -- esos
-        // siguen validos hasta que expiran (maximo jwt.expiration-minutes).
+        // Suspension manual de GoRam (no la falta de pago: esa deja entrar para
+        // pagar y la bloquea AccesoSuscripcion). No revoca JWTs ya emitidos.
         if (usuario.getTenant() != null && usuario.getTenant().getEstado() == EstadoTenant.SUSPENDIDO) {
-            throw new UnauthorizedException("La clínica está suspendida por falta de pago");
+            throw new UnauthorizedException("Esta clínica está suspendida. Escríbanos a goramclinic.app@gmail.com");
         }
 
         AuthUsuario authUsuario = new AuthUsuario(usuario);

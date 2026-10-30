@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface PagoRepository extends JpaRepository<Pago, UUID> {
 
     List<Pago> findBySuscripcionIdOrderByCreadoEnDesc(UUID suscripcionId);
+
+    boolean existsBySuscripcionIdAndEstado(UUID suscripcionId, EstadoPago estado);
 }
