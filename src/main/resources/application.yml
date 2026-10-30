@@ -79,6 +79,11 @@ asistente:
   anthropic-api-key: ${ANTHROPIC_API_KEY:}
   modelo: ${ASISTENTE_MODELO:claude-opus-5-5}
 
+escriba:
+  # Ordena el dictado de la consulta en la nota clinica (usa la misma
+  # ANTHROPIC_API_KEY). Sin clave el boton aparece desactivado con su motivo.
+  modelo: ${ESCRIBA_MODELO:claude-opus-5-5}
+
 cors:
   # Vite corre en :5173 por defecto; separar por coma si hay mas de un origen.
   allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
