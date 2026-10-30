@@ -53,7 +53,14 @@ class AsistenteServiceTest {
         assertThat(preguntar("como hago una receta").pantalla()).isEqualTo("receta");
         assertThat(preguntar("Sirve en el CELULAR??").pantalla()).isEqualTo("movil");
         assertThat(preguntar("mis datos estan seguros").pantalla()).isEqualTo("seguridad");
-        assertThat(preguntar("emiten DTE de hacienda?").respuesta()).contains("etapa final");
+        assertThat(preguntar("emiten DTE de hacienda?").respuesta()).contains("facturas internas").doesNotContain("etapa final");
+    }
+
+    @Test
+    void explicaDondeTocarDentroDelSistema() {
+        assertThat(preguntar("donde pongo mi firma").respuesta()).contains("Mi perfil").contains("Membrete profesional");
+        assertThat(preguntar("como registro un paciente nuevo").respuesta()).contains("Nuevo paciente");
+        assertThat(preguntar("algo no funciona, quiero hablar con alguien").respuesta()).contains(ConocimientoAsistente.CONTACTO);
     }
 
     @Test
@@ -70,13 +77,14 @@ class AsistenteServiceTest {
     @Test
     void loQueNoSabeLoDiceSinInventar() {
         Respuesta r = preguntar("¿se integra con el seguro social del ISSS?");
-        assertThat(r.respuesta()).contains("no la tengo preparada");
+        assertThat(r.respuesta()).contains("no la tengo preparada").contains(ConocimientoAsistente.CONTACTO);
         assertThat(r.sugerencias()).isNotEmpty();
     }
 
     @Test
     void elPromptDeClaudeLlevaPreciosRealesYProhibeInventar() {
         String prompt = ConocimientoAsistente.promptSistema(planes.findByActivoTrueOrderByPrecioMensualAsc());
-        assertThat(prompt).contains("Consultorio Pro: $40 al mes").contains("No hay prueba gratis").contains("Nunca invente");
+        assertThat(prompt).contains("Consultorio Pro: $40 al mes").contains("no lo invente").contains("Nunca diga que ya transmite a Hacienda")
+                .contains(ConocimientoAsistente.CONTACTO).doesNotContain("CORREO_SOPORTE");
     }
 }

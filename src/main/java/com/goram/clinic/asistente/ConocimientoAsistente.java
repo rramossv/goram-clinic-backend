@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * Lo que el asistente de la pagina publica sabe de GoRam Clinic. Es la unica
+ * Lo que el asistente de ayuda (dentro del sistema) sabe de GoRam Clinic. Es la unica
  * fuente de verdad para los dos motores (guia local y Claude): ninguna
  * respuesta promete algo que el producto no hace.
  */
@@ -22,12 +22,15 @@ public final class ConocimientoAsistente {
     public record Tema(String id, List<String> claves, String respuesta, String pantalla, List<String> siguientes) {
     }
 
+    /** Correo de soporte humano: lo que el asistente no sepa, lo resuelve una persona. */
+    public static final String CONTACTO = "goramclinic.app@gmail.com";
+
     public static final List<String> SUGERENCIAS_INICIALES = List.of(
-            "¿Cuánto cuesta?",
             "Enséñeme a usarlo",
+            "¿Cómo agendo una cita?",
             "¿Cómo hago una receta?",
-            "¿Funciona en el teléfono?",
-            "¿Mis datos están seguros?");
+            "¿Dónde pongo mi firma y mi logo?",
+            "¿Cómo activo los avisos en el teléfono?");
 
     // Pasos de la guia de uso: cada uno con su pantalla.
     public static final List<Tema> GUIA = List.of(
@@ -36,7 +39,7 @@ public final class ConocimientoAsistente {
                     Cada paciente tiene un código de colores, como en un archivo físico, para reconocerlo de un vistazo.""",
                     "hoja-del-dia", List.of("Siguiente paso", "¿Cuánto cuesta?")),
             new Tema("guia-2", List.of(), """
-                    Paso 2 de 5 · Agendar. En la Agenda toca una hora libre, escribe el nombre del paciente (o lo registra ahí mismo) y listo. \
+                    Paso 2 de 5 · Agendar. En Agenda toque "Nueva cita" o una hora libre, escribe el nombre del paciente (o lo registra ahí mismo) y listo. \
                     Puede ver el día o la semana, marcar su horario de atención y bloquear vacaciones.""",
                     "agenda", List.of("Siguiente paso", "¿Puedo tener varios médicos?")),
             new Tema("guia-3", List.of(), """
@@ -49,16 +52,34 @@ public final class ConocimientoAsistente {
                     "receta", List.of("Siguiente paso", "¿Cómo verifica la farmacia?")),
             new Tema("guia-5", List.of(), """
                     Paso 5 de 5 · Su teléfono le avisa. Antes de cada cita, cuando un paciente llega y cada mañana con el resumen del día. \
-                    Se instala como app en el teléfono. ¿Le cuento los planes o tiene otra duda?""",
-                    "avisos", List.of("¿Cuánto cuesta?", "¿Mis datos están seguros?")));
+                    Se activan en Mi perfil, en "Avisos en tu teléfono". ¿Tiene otra duda?""",
+                    "avisos", List.of("¿Cómo activo los avisos en el teléfono?", "¿Dónde pongo mi firma y mi logo?")));
 
     public static final List<Tema> TEMAS = List.of(
+            new Tema("paciente-nuevo", List.of("paciente nuevo", "nuevo paciente", "registrar paciente", "registrar un paciente", "agregar paciente", "crear paciente"),
+                    """
+                    En Pacientes toque "Nuevo paciente" y llene nombre, fecha de nacimiento, teléfono y, si los tiene, DUI, alergias y antecedentes. \
+                    También puede registrarlo al agendar: en la cita escriba el nombre y elija "Nuevo paciente".""",
+                    "agenda", List.of("¿Cómo agendo una cita?", "¿Cómo hago una receta?")),
+            new Tema("membrete", List.of("firma", "logo", "membrete", "jvpm", "especialidad", "encabezado", "sello"),
+                    """
+                    Su firma, especialidad y número de J.V.P.M. se cargan en Mi perfil, en "Membrete profesional" (abra el menú con su nombre, abajo a la izquierda). \
+                    El logo de la clínica se sube en Configuración. Desde ese momento salen en cada receta, constancia e incapacidad.""",
+                    "receta", List.of("¿Cómo hago una receta?", "¿Cómo activo los avisos en el teléfono?")),
+            new Tema("contrasena", List.of("contrasena", "clave", "password", "olvide"),
+                    """
+                    Su contraseña se cambia en Mi perfil, en la sección de contraseña. Si la olvidó, en la pantalla de ingreso toque "¿Olvidaste tu contraseña?" \
+                    y le llega un enlace a su correo.""",
+                    null, List.of("¿Dónde pongo mi firma y mi logo?", "Enséñeme a usarlo")),
+            new Tema("soporte", List.of("soporte", "hablar con alguien", "una persona", "contacto", "contactar", "correo", "problema", "error", "falla", "no funciona", "reclamo"),
+                    "Si algo no funciona como espera o necesita ayuda de una persona, escríbanos a " + CONTACTO + " contando qué pasó y en qué pantalla. Le respondemos lo antes posible.",
+                    null, List.of("Enséñeme a usarlo", "¿Cómo agendo una cita?")),
             new Tema("precios", List.of("cuanto", "cuesta", "precio", "precios", "plan", "planes", "costo", "pagar", "mensual", "tarifa", "valor", "cobran"),
                     "", "planes", List.of("¿Cuál plan me conviene?", "¿Qué incluye la facturación electrónica?", "Enséñeme a usarlo")),
             new Tema("plan-conviene", List.of("conviene", "recomienda", "cual plan", "elegir", "escoger", "atiendo solo", "varios medicos", "varios doctores"),
                     "", "planes", List.of("¿Cuánto cuesta?", "¿Puedo cambiar de plan después?")),
             new Tema("cambiar-plan", List.of("cambiar de plan", "cambiar plan", "subir de plan", "bajar de plan", "mejorar plan"),
-                    "Sí. Desde Suscripción puede cambiar de plan cuando lo necesite. Si baja a un plan más pequeño, el sistema le avisa si tiene más médicos o usuarios activos de los que ese plan permite.",
+                    "En Suscripción puede cambiar de plan cuando lo necesite. Si baja a un plan más pequeño, el sistema le avisa si tiene más médicos o usuarios activos de los que ese plan permite.",
                     "planes", List.of("¿Cuál plan me conviene?", "Enséñeme a usarlo")),
             new Tema("receta", List.of("receta", "recetar", "medicamento", "medicamentos", "imprimir", "prescripcion", "rx"),
                     """
@@ -84,16 +105,21 @@ public final class ConocimientoAsistente {
                     "consulta", List.of("¿Cómo hago una receta?", "¿Funciona en el teléfono?")),
             new Tema("agenda", List.of("agenda", "cita", "citas", "agendar", "calendario", "horario", "reprogramar", "vacaciones", "semana"),
                     """
-                    La agenda muestra el día por médico o la semana completa. Toca una hora libre y agenda; puede reprogramar, marcar su horario de atención \
-                    (fuera de él le pide confirmación) y bloquear vacaciones o congresos para que nadie agende esos días.""",
+                    En Agenda toque "Nueva cita" o una hora libre, elija el paciente (o regístrelo ahí mismo) y guarde. Puede ver el día o la semana, \
+                    reprogramar tocando la cita, marcar su horario de atención en Configuración (fuera de él le pide confirmación) \
+                    y bloquear vacaciones o congresos para que nadie agende esos días.""",
                     "agenda", List.of("¿Me avisa de mis citas?", "¿Puedo tener varios médicos?")),
-            new Tema("avisos", List.of("avisa", "aviso", "avisos", "notificacion", "notificaciones", "recordatorio", "recordatorios", "whatsapp", "alerta"),
+            new Tema("avisos", List.of("avisa", "aviso", "avisos", "notificacion", "notificaciones", "recordatorio", "recordatorios", "alerta", "activo los avisos"),
                     """
+                    Se activan en Mi perfil, en "Avisos en tu teléfono": toque activar y acepte el permiso del navegador. \
                     Su teléfono le avisa antes de cada cita (usted elige cuántos minutos antes), cuando un paciente llega a sala de espera y cada mañana a las 6:30 con el resumen del día. \
-                    Además puede mandarle al paciente el recordatorio de su cita o las indicaciones de la consulta por WhatsApp con un toque.""",
+                    En iPhone, primero agregue GoRam Clinic a la pantalla de inicio desde Safari.""",
                     "avisos", List.of("¿Funciona en el teléfono?", "Enséñeme a usarlo")),
+            new Tema("whatsapp", List.of("whatsapp", "mensaje al paciente", "mandar indicaciones", "enviar receta"),
+                    "En la cita o al terminar la consulta, el botón de WhatsApp le abre un mensaje listo para el paciente: el recordatorio de su cita o sus indicaciones y medicamentos. Usted solo lo envía.",
+                    "consulta", List.of("¿Cómo hago una receta?", "¿Cómo agendo una cita?")),
             new Tema("movil", List.of("telefono", "celular", "movil", "tablet", "app", "aplicacion", "android", "iphone", "instalar"),
-                    "Sí. Funciona en computadora, tablet y teléfono, y se instala como una app en la pantalla de inicio. En el teléfono la navegación queda abajo, al alcance del pulgar.",
+                    "Funciona en computadora, tablet y teléfono. Para instalarlo como app: en Android, menú del navegador y \"Instalar app\"; en iPhone, en Safari toque Compartir y \"Agregar a inicio\". En el teléfono la navegación queda abajo, al alcance del pulgar.",
                     "movil", List.of("¿Me avisa de mis citas?", "¿Cuánto cuesta?")),
             new Tema("seguridad", List.of("es seguro", "esta seguro", "seguros", "seguridad", "datos", "privacidad", "confidencial", "hackeo", "respaldo", "proteccion"),
                     """
@@ -103,27 +129,24 @@ public final class ConocimientoAsistente {
                     "seguridad", List.of("¿Cuánto cuesta?", "Enséñeme a usarlo")),
             new Tema("facturacion", List.of("factura", "facturas", "facturacion", "dte", "hacienda", "electronica", "iva", "credito fiscal", "ccf"),
                     """
-                    El sistema emite facturas a sus pacientes con el IVA del 13 % calculado sobre el subtotal, desde su catálogo de servicios y tarifas. \
-                    La facturación electrónica DTE ante Hacienda está incluida en los planes Consultorio Pro, Clínica y Clínica Plus; \
-                    la conexión con el proveedor autorizado está en su etapa final, y mientras tanto el sistema emite facturas internas.""",
+                    En Facturación toque "Nueva factura", elija el paciente y los servicios de su catálogo; el IVA del 13 % se calcula sobre el subtotal. \
+                    Por ahora el sistema emite facturas internas. La facturación electrónica DTE ante Hacienda se activará en los planes que la incluyen \
+                    cuando termine la integración con un proveedor autorizado; le avisaremos.""",
                     "facturacion", List.of("¿Cuánto cuesta?", "¿Cuál plan me conviene?")),
             new Tema("varios-medicos", List.of("varios medicos", "medicos", "doctores", "asistente", "recepcionista", "secretaria", "personal", "usuarios", "equipo"),
                     """
                     Sí. Puede tener asistente o recepcionista con su propio usuario, y en los planes Clínica varios médicos, cada uno con su agenda. \
                     Cada rol ve lo que le toca: la recepción agenda y cobra; el médico atiende.""",
                     "agenda", List.of("¿Cuál plan me conviene?", "¿Mis datos están seguros?")),
-            new Tema("empezar", List.of("empezar", "registrar", "registro", "crear cuenta", "cuenta", "inscribir", "comenzar", "contratar", "suscribir"),
-                    "Se crea la cuenta en línea en unos minutos: elige si es consultorio individual o clínica, el plan y sus datos. Desde ese momento puede empezar a registrar pacientes y agendar.",
-                    "planes", List.of("¿Cuál plan me conviene?", "Enséñeme a usarlo")),
             new Tema("salvador", List.of("el salvador", "salvadoreno", "jvpm", "j.v.p.m", "dui", "nit", "nrc", "minsal"),
-                    "Está hecho para la práctica médica en El Salvador: recetas con número de J.V.P.M., datos de DUI y NIT, IVA del 13 % y facturación electrónica DTE de Hacienda en los planes que la incluyen.",
+                    "Está hecho para la práctica médica en El Salvador: recetas con número de J.V.P.M., datos de DUI y NIT e IVA del 13 %. Su J.V.P.M. se carga en Mi perfil, en \"Membrete profesional\".",
                     "receta", List.of("¿Cuánto cuesta?", "Enséñeme a usarlo")),
             new Tema("saludo", List.of("hola", "buenas", "buenos dias", "buenas tardes", "buenas noches", "saludos"),
-                    "¡Buen día! Le explico GoRam Clinic en dos minutos o le enseño a usarlo paso a paso. ¿Por dónde empezamos?",
+                    "¡Buen día! Dígame qué quiere hacer en el sistema y le explico dónde tocar, o le enseño a usarlo paso a paso.",
                     null, SUGERENCIAS_INICIALES),
             new Tema("gracias", List.of("gracias", "excelente", "perfecto", "muy bien", "genial"),
                     "Con gusto. Si le queda otra duda, aquí estoy a cualquier hora.",
-                    null, List.of("¿Cuánto cuesta?", "Enséñeme a usarlo")));
+                    null, List.of("Enséñeme a usarlo", "¿Cómo hago una receta?")));
 
     public static String normalizar(String texto) {
         return Normalizer.normalize(texto == null ? "" : texto, Normalizer.Form.NFD)
@@ -155,16 +178,16 @@ public final class ConocimientoAsistente {
         return planes.stream().map(p -> "- " + p.getNombre() + ": " + precio(p) + " al mes"
                         + (p.getLimiteDoctores() == null ? ", médicos sin límite" : p.getLimiteDoctores() == 1 ? ", 1 médico" : ", hasta " + p.getLimiteDoctores() + " médicos")
                         + (p.getLimiteUsuarios() == null ? ", usuarios sin límite" : ", " + p.getLimiteUsuarios() + " usuarios")
-                        + (p.isIncluyeFacturacionElectronica() ? ", incluye facturación electrónica DTE" : ", factura interna (sin DTE)"))
+                        + (p.isIncluyeFacturacionElectronica() ? ", con facturación electrónica DTE cuando se active la integración" : ", factura interna (sin DTE)"))
                 .collect(Collectors.joining("\n"));
     }
 
     public static String respuestaPrecios(List<Plan> planes) {
         if (planes.isEmpty()) {
-            return "Los planes se muestran más abajo en esta página.";
+            return "Los planes y su plan actual se ven en Suscripción.";
         }
         return "Hay " + planes.size() + " planes mensuales:\n" + describirPlanes(planes)
-                + "\nTodos incluyen agenda, expedientes, consultas, recetas verificables, avisos en el teléfono y la app instalable.";
+                + "\nTodos incluyen agenda, expedientes, consultas, recetas verificables, avisos en el teléfono y la app instalable. Puede cambiar de plan en Suscripción.";
     }
 
     public static String respuestaPlanConviene(List<Plan> planes) {
@@ -174,7 +197,7 @@ public final class ConocimientoAsistente {
         Plan menor = planes.get(0);
         String conDte = planes.stream().filter(Plan::isIncluyeFacturacionElectronica)
                 .filter(p -> p.getLimiteDoctores() != null && p.getLimiteDoctores() == 1).findFirst()
-                .map(p -> " Si necesita facturación electrónica DTE, el " + p.getNombre() + " (" + precio(p) + ").").orElse("");
+                .map(p -> " Si va a necesitar facturación electrónica DTE, el " + p.getNombre() + " (" + precio(p) + ").").orElse("");
         String clinica = planes.stream().filter(p -> p.getLimiteDoctores() == null || p.getLimiteDoctores() > 1).findFirst()
                 .map(p -> " Si son varios médicos, el " + p.getNombre() + " (" + precio(p) + ")"
                         + (p.getLimiteDoctores() == null ? "" : ", hasta " + p.getLimiteDoctores() + " médicos") + ".").orElse("");
@@ -187,18 +210,18 @@ public final class ConocimientoAsistente {
                 .map(t -> "- " + t.respuesta().replace("\n", " ")).collect(Collectors.joining("\n"));
         String guia = GUIA.stream().map(t -> "- " + t.respuesta().replace("\n", " ")).collect(Collectors.joining("\n"));
         return """
-                Usted es el asistente de GoRam Clinic en su página web pública. GoRam Clinic es un sistema en línea para consultorios y clínicas de El Salvador: \
-                agenda, expedientes, consultas, recetas verificables, facturación y avisos en el teléfono, por una suscripción mensual.
+                Usted es el asistente de ayuda de GoRam Clinic, dentro del sistema. GoRam Clinic es un sistema en línea para consultorios y clínicas de El Salvador: \
+                agenda, expedientes, consultas, recetas verificables, facturación y avisos en el teléfono.
 
-                Quién le escribe: médicos, asistentes y administradores de clínicas que están evaluando si contratar el sistema, o que quieren saber cómo se usa.
+                Quién le escribe: un médico, asistente o administrador que ya usa el sistema y quiere saber cómo hacer algo.
 
                 Cómo responder:
-                - En español, tratando de "usted", con calidez y seriedad de clínica. Respuestas cortas: dos a cuatro oraciones, o una lista breve cuando ayuda.
-                - Responda solo con los hechos de abajo. Si le preguntan algo que no está aquí (una función que no aparece, una integración, un precio especial, un descuento, \
-                un número de contacto), diga con honestidad que no tiene ese dato y ofrezca lo que sí sabe. Nunca invente funciones, clientes, cifras ni promesas.
-                - No hay prueba gratis; no la ofrezca.
-                - Si la conversación se desvía de GoRam Clinic o de la gestión del consultorio, redirija con amabilidad. No dé consejos médicos ni diagnósticos.
-                - Sin títulos ni tablas: texto plano, con listas simples de guiones si hace falta.
+                - En español, tratando de "usted", con calidez y seriedad de clínica. Respuestas cortas: dos a cuatro oraciones, o pasos numerados breves.
+                - Diga dónde tocar con los nombres reales del menú: Hoja del día, Agenda, Pacientes, Consultas, Farmacias, Facturación, Reportes, Personal, Suscripción, Configuración y Mi perfil.
+                - Responda solo con los hechos de abajo. Si no sabe algo o es una falla, no lo invente: pida que escriban a CORREO_SOPORTE contando qué pasó y en qué pantalla.
+                - La facturación electrónica DTE todavía no está activa: hoy el sistema emite facturas internas. Nunca diga que ya transmite a Hacienda.
+                - Si la conversación se desvía del uso del sistema, redirija con amabilidad. No dé consejos médicos ni diagnósticos.
+                - Sin títulos ni tablas: texto plano, con listas simples si hace falta.
 
                 Planes vigentes (precios reales de hoy):
                 %s
@@ -208,6 +231,6 @@ public final class ConocimientoAsistente {
 
                 Guía de uso paso a paso:
                 %s
-                """.formatted(planes.isEmpty() ? "(sin planes cargados)" : describirPlanes(planes), temas, guia);
+                """.replace("CORREO_SOPORTE", CONTACTO).formatted(planes.isEmpty() ? "(sin planes cargados)" : describirPlanes(planes), temas, guia);
     }
 }

@@ -24,7 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Asistente 24/7 de la pagina publica. Con ANTHROPIC_API_KEY responde Claude
+ * Asistente de ayuda dentro del sistema. Con ANTHROPIC_API_KEY responde Claude
  * con los hechos de ConocimientoAsistente; sin clave (o si la API falla)
  * responde la guia local con las mismas respuestas preparadas. La pantalla
  * que acompana cada respuesta siempre sale del clasificador local.
@@ -53,7 +53,7 @@ public class AsistenteService {
         this.claude = apiKey == null || apiKey.isBlank()
                 ? null
                 : AnthropicOkHttpClient.builder().apiKey(apiKey).timeout(Duration.ofSeconds(45)).maxRetries(1).build();
-        log.info("Asistente publico: {}", claude == null ? "guia local (sin ANTHROPIC_API_KEY)" : "Claude " + modelo);
+        log.info("Asistente de ayuda: {}", claude == null ? "guia local (sin ANTHROPIC_API_KEY)" : "Claude " + modelo);
     }
 
     @Transactional(readOnly = true)
@@ -107,8 +107,9 @@ public class AsistenteService {
     private static String respuestaLocal(Optional<Tema> tema, List<Plan> planes) {
         if (tema.isEmpty()) {
             return """
-                    Esa pregunta no la tengo preparada todavía. Le puedo contar cuánto cuesta, cómo se hacen las recetas y consultas, \
-                    cómo funcionan la agenda y los avisos en el teléfono, o enseñarle a usar el sistema paso a paso.""";
+                    Esa pregunta no la tengo preparada todavía. Le puedo explicar cómo agendar, registrar pacientes, hacer recetas y facturas, \
+                    activar los avisos en el teléfono o enseñarle el sistema paso a paso. Si necesita a una persona, escríbanos a \
+                    """ + ConocimientoAsistente.CONTACTO + ".";
         }
         return switch (tema.get().id()) {
             case "precios" -> ConocimientoAsistente.respuestaPrecios(planes);
