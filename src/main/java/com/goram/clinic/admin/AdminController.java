@@ -1,0 +1,69 @@
+package com.goram.clinic.admin;
+
+import com.goram.clinic.common.ForbiddenException;
+import com.goram.clinic.security.JwtPrincipal;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+// Solo el dueño de GoRam (SUPER_ADMIN).
+@RestController
+@RequestMapping("/api/v1/admin")
+@RequiredArgsConstructor
+public class AdminController {
+
+    private final AdminService adminService;
+
+    public record PagoManual(@Min(1) @Max(12) int meses, @Size(max = 200) String referencia) {
+    }
+
+    public record CambioEstado(boolean activa) {
+    }
+
+    private static void exigirSuperAdmin(JwtPrincipal p) {
+        if (p == null || !"SUPER_ADMIN".equals(p.rol())) {
+            throw new ForbiddenException("Solo la administración de GoRam");
+        }
+    }
+
+    @GetMapping("/resumen")
+    public AdminService.Resumen resumen(@AuthenticationPrincipal JwtPrincipal p) {
+        exigirSuperAdmin(p);
+        return adminService.resumen();
+    }
+
+    @GetMapping("/clinicas")
+    public List<AdminService.Clinica> clinicas(@AuthenticationPrincipal JwtPrincipal p) {
+        exigirSuperAdmin(p);
+        return adminService.clinicas();
+    }
+
+    @GetMapping("/clinicas/{id}/pagos")
+    public List<AdminService.PagoAdmin> pagos(@PathVariable UUID id, @AuthenticationPrincipal JwtPrincipal p) {
+        exigirSuperAdmin(p);
+        return adminService.pagos(id);
+    }
+
+    @PostMapping("/clinicas/{id}/pago-manual")
+    public AdminService.Clinica pagoManual(@PathVariable UUID id, @Valid @RequestBody PagoManual pago, @AuthenticationPrincipal JwtPrincipal p) {
+        exigirSuperAdmin(p);
+        return adminService.registrarPagoManual(id, pago.meses(), pago.referencia());
+    }
+
+    @PostMapping("/clinicas/{id}/estado")
+    public AdminService.Clinica estado(@PathVariable UUID id, @RequestBody CambioEstado cambio, @AuthenticationPrincipal JwtPrincipal p) {
+        exigirSuperAdmin(p);
+        return adminService.cambiarEstado(id, cambio.activa());
+    }
+}

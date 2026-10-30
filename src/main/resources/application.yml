@@ -79,6 +79,12 @@ asistente:
   anthropic-api-key: ${ANTHROPIC_API_KEY:}
   modelo: ${ASISTENTE_MODELO:claude-opus-5-5}
 
+superadmin:
+  # Cuenta del dueño de GoRam (panel /admin). Se crea al arrancar si no
+  # existe; la contrasena debe tener al menos 12 caracteres.
+  email: ${SUPERADMIN_EMAIL:}
+  password: ${SUPERADMIN_PASSWORD:}
+
 pagos:
   # Mientras no este conectada la pasarela real (Wompi), los cobros solo se
   # aprueban si esto es true: desarrollo y demostraciones. En produccion se
