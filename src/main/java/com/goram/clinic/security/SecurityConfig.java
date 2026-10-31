@@ -1,5 +1,7 @@
 package com.goram.clinic.security;
 
+import com.goram.clinic.auditoria.AuditoriaFilter;
+import com.goram.clinic.auditoria.AuditoriaService;
 import com.goram.clinic.suscripcion.AccesoSuscripcion;
 import com.goram.clinic.suscripcion.SuscripcionAccesoFilter;
 import com.goram.clinic.tenancy.TenantContextFilter;
@@ -69,7 +71,9 @@ public class SecurityConfig {
                                             JwtAuthenticationFilter jwtAuthenticationFilter,
                                             TenantContextFilter tenantContextFilter,
                                             CorsConfigurationSource corsConfigurationSource,
-                                            AccesoSuscripcion accesoSuscripcion) throws Exception {
+                                            AccesoSuscripcion accesoSuscripcion,
+                                            AuditoriaService auditoriaService,
+                                            com.fasterxml.jackson.databind.ObjectMapper objectMapper) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .csrf(csrf -> csrf.disable())
@@ -95,7 +99,9 @@ public class SecurityConfig {
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(tenantContextFilter, JwtAuthenticationFilter.class)
                 // sin suscripcion al dia: 402 en todo menos lo necesario para pagar
-                .addFilterAfter(new SuscripcionAccesoFilter(accesoSuscripcion), TenantContextFilter.class);
+                .addFilterAfter(new SuscripcionAccesoFilter(accesoSuscripcion), TenantContextFilter.class)
+                // quien vio o cambio expedientes, consultas, facturas y personal
+                .addFilterAfter(new AuditoriaFilter(auditoriaService, objectMapper), SuscripcionAccesoFilter.class);
         return http.build();
     }
 }

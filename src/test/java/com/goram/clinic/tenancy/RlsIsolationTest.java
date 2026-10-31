@@ -45,6 +45,7 @@ class RlsIsolationTest {
                 if (tenantId == null) continue;
                 jdbcTemplate.update("DELETE FROM pacientes WHERE tenant_id = ?", tenantId);
                 jdbcTemplate.update("DELETE FROM usuarios WHERE tenant_id = ?", tenantId);
+                jdbcTemplate.update("DELETE FROM auditoria WHERE tenant_id = ?", tenantId);
                 jdbcTemplate.update("DELETE FROM pagos WHERE tenant_id = ?", tenantId);
                 jdbcTemplate.update("DELETE FROM suscripciones WHERE tenant_id = ?", tenantId);
                 jdbcTemplate.update("DELETE FROM tenants WHERE id = ?", tenantId);
