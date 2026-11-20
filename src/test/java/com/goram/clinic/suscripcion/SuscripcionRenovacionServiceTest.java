@@ -3,6 +3,8 @@ package com.goram.clinic.suscripcion;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -12,6 +14,7 @@ import com.goram.clinic.pago.PagoRepository;
 import com.goram.clinic.pago.ProcesadorPago;
 import com.goram.clinic.pago.ResultadoCobro;
 import com.goram.clinic.plan.Plan;
+import com.goram.clinic.referido.BilleteraService;
 import com.goram.clinic.tenant.EstadoTenant;
 import com.goram.clinic.tenant.Tenant;
 import com.goram.clinic.tenant.TenantRepository;
@@ -56,10 +59,56 @@ class SuscripcionRenovacionServiceTest {
                 .build();
     }
 
+    @Mock
+    private BilleteraService billetera;
+
     @org.junit.jupiter.api.BeforeEach
     void setUp() {
-        service = new SuscripcionRenovacionService(suscripcionRepository, pagoRepository, tenantRepository, procesadorPago,
+        lenient().when(billetera.saldo(any())).thenReturn(BigDecimal.ZERO);
+        service = new SuscripcionRenovacionService(suscripcionRepository,
+                new CobroSuscripcion(pagoRepository, procesadorPago, billetera),
                 new AccesoSuscripcion(suscripcionRepository, pagoRepository));
+    }
+
+    @Test
+    void elSaldoDeReferidosSeDescuentaAntesDeCobrarALaTarjeta() {
+        Suscripcion suscripcion = suscripcionActiva(EstadoTenant.ACTIVO);
+        when(suscripcionRepository.findByEstadoAndProximaFechaCobroLessThanEqual(eq(EstadoSuscripcion.ACTIVA), any()))
+                .thenReturn(List.of(suscripcion));
+        when(billetera.saldo(suscripcion.getTenant().getId())).thenReturn(new BigDecimal("10.00"));
+        when(procesadorPago.cobrar(eq(new BigDecimal("35.00")), any())).thenReturn(new ResultadoCobro(true, "ref-9", "ok"));
+        when(procesadorPago.nombre()).thenReturn("SIMULADO");
+        when(pagoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.renovarActivasVencidas();
+
+        // $45 del plan: $10 de la billetera y $35 a la tarjeta
+        ArgumentCaptor<Pago> pago = ArgumentCaptor.forClass(Pago.class);
+        verify(pagoRepository).save(pago.capture());
+        assertThat(pago.getValue().getMonto()).isEqualByComparingTo("35.00");
+        assertThat(pago.getValue().getCubiertoBilletera()).isEqualByComparingTo("10.00");
+        verify(billetera).descontar(eq(suscripcion.getTenant().getId()), eq(new BigDecimal("10.00")), any(), any());
+        assertThat(suscripcion.getEstado()).isEqualTo(EstadoSuscripcion.ACTIVA);
+    }
+
+    @Test
+    void siElSaldoCubreTodoNoSeTocaLaTarjeta() {
+        Suscripcion suscripcion = suscripcionActiva(EstadoTenant.ACTIVO);
+        when(suscripcionRepository.findByEstadoAndProximaFechaCobroLessThanEqual(eq(EstadoSuscripcion.ACTIVA), any()))
+                .thenReturn(List.of(suscripcion));
+        when(billetera.saldo(suscripcion.getTenant().getId())).thenReturn(new BigDecimal("50.00"));
+        when(pagoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.renovarActivasVencidas();
+
+        verify(procesadorPago, never()).cobrar(any(), any());
+        ArgumentCaptor<Pago> pago = ArgumentCaptor.forClass(Pago.class);
+        verify(pagoRepository).save(pago.capture());
+        assertThat(pago.getValue().getMonto()).isEqualByComparingTo("0");
+        assertThat(pago.getValue().getMetodo()).isEqualTo(CobroSuscripcion.METODO_BILLETERA);
+        assertThat(pago.getValue().getEstado()).isEqualTo(EstadoPago.EXITOSO);
+        // solo se usa lo del mes; los $5 restantes quedan para el siguiente
+        verify(billetera).descontar(eq(suscripcion.getTenant().getId()), eq(new BigDecimal("45.00")), any(), any());
     }
 
     @Test

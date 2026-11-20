@@ -5,6 +5,7 @@ import com.goram.clinic.common.NotFoundException;
 import com.goram.clinic.pago.EstadoPago;
 import com.goram.clinic.pago.Pago;
 import com.goram.clinic.pago.PagoRepository;
+import com.goram.clinic.referido.BilleteraService;
 import com.goram.clinic.suscripcion.AccesoSuscripcion;
 import com.goram.clinic.suscripcion.EstadoSuscripcion;
 import com.goram.clinic.suscripcion.Suscripcion;
@@ -41,6 +42,7 @@ public class AdminService {
     private final SuscripcionRepository suscripcionRepository;
     private final PagoRepository pagoRepository;
     private final AccesoSuscripcion acceso;
+    private final BilleteraService billetera;
     private final EntityManager em;
 
     public record Resumen(long clinicas, long activas, long porCobrar, long suspendidas, BigDecimal ingresoMensual,
@@ -50,7 +52,9 @@ public class AdminService {
     public record Clinica(UUID id, String nombre, String nit, String tipoPractica, String estadoClinica, Instant registradaEn,
                           String adminNombre, String adminEmail, String telefono,
                           String plan, BigDecimal precioMensual, String estadoSuscripcion, boolean requierePago,
-                          Instant proximaFechaCobro, Instant ultimoPagoEn, long usuarios, long pacientes, long consultas30Dias) {
+                          Instant proximaFechaCobro, Instant ultimoPagoEn, long usuarios, long pacientes, long consultas30Dias,
+                          String codigoReferido, BigDecimal premioReferido, BigDecimal saldoBilletera,
+                          long invitadas, long invitadasPagadas, String invitadaPor) {
     }
 
     public record PagoAdmin(UUID id, BigDecimal monto, String metodo, String estado, String referencia, Instant creadoEn) {
@@ -75,8 +79,18 @@ public class AdminService {
         }
         Map<UUID, Suscripcion> subs = new HashMap<>();
         suscripcionRepository.findAll().forEach(s -> subs.put(s.getTenant().getId(), s));
+        Map<UUID, BigDecimal> saldos = new HashMap<>();
+        for (Object r : em.createNativeQuery("select tenant_id, sum(monto) from movimientos_billetera group by tenant_id").getResultList()) {
+            Object[] f = (Object[]) r;
+            saldos.put((UUID) f[0], new BigDecimal(f[1].toString()));
+        }
+        Map<UUID, Long> invitadas = conteo("select tenant_id, count(*) from referidos group by tenant_id");
+        Map<UUID, Long> pagadas = conteo("select tenant_id, count(*) from referidos where premiado_en is not null group by tenant_id");
+        List<Tenant> tenants = tenantRepository.findAll();
+        Map<UUID, String> nombres = new HashMap<>();
+        tenants.forEach(t -> nombres.put(t.getId(), t.getNombre()));
 
-        return tenantRepository.findAll().stream()
+        return tenants.stream()
                 .map(t -> {
                     Suscripcion s = subs.get(t.getId());
                     Object[] a = admins.get(t.getId());
@@ -85,7 +99,10 @@ public class AdminService {
                             s == null ? null : s.getPlan().getNombre(), s == null ? null : s.getPlan().getPrecioMensual(),
                             s == null ? null : s.getEstado().name(), s == null || acceso.requierePago(s),
                             s == null ? null : s.getProximaFechaCobro(), ultimoPago.get(t.getId()),
-                            usuarios.getOrDefault(t.getId(), 0L), pacientes.getOrDefault(t.getId(), 0L), consultas.getOrDefault(t.getId(), 0L));
+                            usuarios.getOrDefault(t.getId(), 0L), pacientes.getOrDefault(t.getId(), 0L), consultas.getOrDefault(t.getId(), 0L),
+                            t.getCodigoReferido(), t.getPremioReferido(), saldos.getOrDefault(t.getId(), BigDecimal.ZERO),
+                            invitadas.getOrDefault(t.getId(), 0L), pagadas.getOrDefault(t.getId(), 0L),
+                            t.getReferidoPor() == null ? null : nombres.get(t.getReferidoPor()));
                 })
                 .sorted(Comparator.comparing(Clinica::registradaEn).reversed())
                 .toList();
@@ -126,7 +143,7 @@ public class AdminService {
         }
         Suscripcion s = suscripcion(tenantId);
         BigDecimal monto = s.getPlan().getPrecioMensual().multiply(BigDecimal.valueOf(meses));
-        pagoRepository.save(Pago.builder()
+        Pago pago = pagoRepository.save(Pago.builder()
                 .tenant(s.getTenant())
                 .suscripcion(s)
                 .monto(monto)
@@ -134,6 +151,8 @@ public class AdminService {
                 .estado(EstadoPago.EXITOSO)
                 .referenciaPasarela(referencia == null || referencia.isBlank() ? "Registrado por GoRam" : referencia.trim())
                 .build());
+        // una invitada que paga por transferencia tambien premia a quien la invito
+        billetera.acreditarReferido(tenantId, pago.getId());
         // si estaba al dia se suma al periodo vigente; si estaba atrasada, cuenta desde hoy
         Instant desde = s.getEstado() == EstadoSuscripcion.ACTIVA && s.getProximaFechaCobro().isAfter(Instant.now())
                 ? s.getProximaFechaCobro() : Instant.now();
@@ -141,6 +160,15 @@ public class AdminService {
         s.setEstado(EstadoSuscripcion.ACTIVA);
         suscripcionRepository.save(s);
         acceso.olvidar(tenantId);
+        return buscar(tenantId);
+    }
+
+    /** Cuanto gana esta clinica por cada invitada que paga (por defecto $3). */
+    @Transactional
+    public Clinica cambiarPremioReferido(UUID tenantId, BigDecimal monto) {
+        Tenant t = tenantRepository.findById(tenantId).orElseThrow(() -> new NotFoundException("Clínica no encontrada"));
+        t.setPremioReferido(monto.setScale(2, java.math.RoundingMode.HALF_UP));
+        tenantRepository.save(t);
         return buscar(tenantId);
     }
 

@@ -43,8 +43,13 @@ public class Pago {
     @JoinColumn(name = "suscripcion_id", nullable = false)
     private Suscripcion suscripcion;
 
+    // lo cobrado a la tarjeta; cubiertoBilletera es lo que salio del saldo de referidos
     @Column(nullable = false)
     private BigDecimal monto;
+
+    @Column(name = "cubierto_billetera", nullable = false)
+    @Builder.Default
+    private BigDecimal cubiertoBilletera = BigDecimal.ZERO;
 
     @Column(nullable = false)
     private String metodo;

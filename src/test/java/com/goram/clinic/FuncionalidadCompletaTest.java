@@ -148,7 +148,7 @@ class FuncionalidadCompletaTest {
     private SuscripcionService suscripcionService(SuscripcionRepository subs, PlanRepository planes,
                                                   UsuarioRepository usuarios, PacienteRepository pacientes) {
         PagoRepository pagos = mock(PagoRepository.class);
-        return new SuscripcionService(subs, pagos, mock(ProcesadorPago.class), planes, usuarios, pacientes,
+        return new SuscripcionService(subs, mock(com.goram.clinic.suscripcion.CobroSuscripcion.class), planes, usuarios, pacientes,
                 new com.goram.clinic.suscripcion.AccesoSuscripcion(subs, pagos));
     }
 

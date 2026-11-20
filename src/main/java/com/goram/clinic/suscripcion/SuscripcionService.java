@@ -9,12 +9,7 @@ import com.goram.clinic.plan.PlanRepository;
 import com.goram.clinic.usuario.Rol;
 import com.goram.clinic.usuario.UsuarioRepository;
 import com.goram.clinic.common.NotFoundException;
-import com.goram.clinic.pago.EstadoPago;
-import com.goram.clinic.pago.Pago;
-import com.goram.clinic.pago.PagoRepository;
 import com.goram.clinic.pago.PagoResponse;
-import com.goram.clinic.pago.ProcesadorPago;
-import com.goram.clinic.pago.ResultadoCobro;
 import com.goram.clinic.tenancy.TenantContext;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -29,8 +24,7 @@ public class SuscripcionService {
     private static final int DIAS_CICLO_FACTURACION = 30;
 
     private final SuscripcionRepository suscripcionRepository;
-    private final PagoRepository pagoRepository;
-    private final ProcesadorPago procesadorPago;
+    private final CobroSuscripcion cobro;
     private final PlanRepository planRepository;
     private final UsuarioRepository usuarioRepository;
     private final PacienteRepository pacienteRepository;
@@ -89,18 +83,8 @@ public class SuscripcionService {
             throw new ConflictException("La suscripción está cancelada");
         }
 
-        ResultadoCobro resultado = procesadorPago.cobrar(
-                suscripcion.getPlan().getPrecioMensual(),
+        CobroSuscripcion.Resultado resultado = cobro.cobrar(suscripcion,
                 "Suscripcion GoRam Clinic - " + suscripcion.getPlan().getNombre());
-
-        Pago pago = pagoRepository.save(Pago.builder()
-                .tenant(suscripcion.getTenant())
-                .suscripcion(suscripcion)
-                .monto(suscripcion.getPlan().getPrecioMensual())
-                .metodo(procesadorPago.nombre())
-                .estado(resultado.exitoso() ? EstadoPago.EXITOSO : EstadoPago.FALLIDO)
-                .referenciaPasarela(resultado.referencia())
-                .build());
 
         if (resultado.exitoso()) {
             suscripcion.setEstado(EstadoSuscripcion.ACTIVA);
@@ -109,6 +93,6 @@ public class SuscripcionService {
             acceso.olvidar(suscripcion.getTenant().getId());
         }
 
-        return PagoResponse.from(pago, resultado.exitoso() ? null : resultado.mensaje());
+        return PagoResponse.from(resultado.pago(), resultado.exitoso() ? null : resultado.cobro().mensaje());
     }
 }

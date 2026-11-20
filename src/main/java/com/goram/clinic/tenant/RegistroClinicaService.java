@@ -4,11 +4,13 @@ import com.goram.clinic.common.BadRequestException;
 import com.goram.clinic.common.ConflictException;
 import com.goram.clinic.plan.Plan;
 import com.goram.clinic.plan.PlanRepository;
+import com.goram.clinic.referido.BilleteraService;
 import com.goram.clinic.suscripcion.Suscripcion;
 import com.goram.clinic.suscripcion.SuscripcionRepository;
 import com.goram.clinic.usuario.Rol;
 import com.goram.clinic.usuario.Usuario;
 import com.goram.clinic.usuario.UsuarioRepository;
+import java.security.SecureRandom;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,6 +26,7 @@ public class RegistroClinicaService {
     private final PlanRepository planRepository;
     private final SuscripcionRepository suscripcionRepository;
     private final PasswordEncoder passwordEncoder;
+    private final BilleteraService billetera;
 
     // El bypass de RLS para este bootstrap se activa en el controlador, ANTES
     // de llamar este metodo: el proxy @Transactional obtiene la conexion (y
@@ -48,13 +51,22 @@ public class RegistroClinicaService {
         boolean adminAtiende = tipoPractica == TipoPractica.INDIVIDUAL
                 || Boolean.TRUE.equals(request.adminAtiendePacientes());
 
+        // un codigo que no exista no impide registrarse: simplemente no cuenta como invitada
+        Tenant invita = request.codigoReferido() == null || request.codigoReferido().isBlank() ? null
+                : tenantRepository.findByCodigoReferido(request.codigoReferido().trim().toUpperCase()).orElse(null);
+
         Tenant tenant = tenantRepository.save(Tenant.builder()
                 .nombre(request.nombreClinica())
                 .nit(request.nit())
                 .nrc(request.nrc())
                 .giro(request.giro())
                 .tipoPractica(tipoPractica)
+                .codigoReferido(codigoNuevo())
+                .referidoPor(invita == null ? null : invita.getId())
                 .build());
+        if (invita != null) {
+            billetera.registrarInvitacion(invita.getId(), tenant.getId(), tenant.getNombre());
+        }
 
         Usuario admin = usuarioRepository.save(Usuario.builder()
                 .tenant(tenant)
@@ -81,5 +93,21 @@ public class RegistroClinicaService {
                 suscripcion.getId(),
                 plan.getCodigo(),
                 suscripcion.getEstado().name());
+    }
+
+    // sin letras que se confundan al dictarlo (0/O, 1/I/L)
+    private static final String ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    private static final SecureRandom AZAR = new SecureRandom();
+
+    private String codigoNuevo() {
+        String codigo;
+        do {
+            StringBuilder sb = new StringBuilder(6);
+            for (int i = 0; i < 6; i++) {
+                sb.append(ALFABETO.charAt(AZAR.nextInt(ALFABETO.length())));
+            }
+            codigo = sb.toString();
+        } while (tenantRepository.existsByCodigoReferido(codigo));
+        return codigo;
     }
 }

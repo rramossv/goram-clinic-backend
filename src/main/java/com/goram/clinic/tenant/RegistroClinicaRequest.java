@@ -15,5 +15,7 @@ public record RegistroClinicaRequest(
         @NotBlank String planCodigo,
         // opcionales: si faltan, se registra como CLINICA (comportamiento previo)
         TipoPractica tipoPractica,
-        Boolean adminAtiendePacientes) {
+        Boolean adminAtiendePacientes,
+        // del enlace de invitacion de otra clinica (programa de referidos)
+        @Size(max = 12) String codigoReferido) {
 }

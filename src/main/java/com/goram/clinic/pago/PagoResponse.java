@@ -8,6 +8,7 @@ import java.util.UUID;
 public record PagoResponse(
         UUID id,
         BigDecimal monto,
+        BigDecimal cubiertoBilletera,
         String metodo,
         String estado,
         String referenciaPasarela,
@@ -22,6 +23,7 @@ public record PagoResponse(
         return new PagoResponse(
                 pago.getId(),
                 pago.getMonto(),
+                pago.getCubiertoBilletera(),
                 pago.getMetodo(),
                 pago.getEstado().name(),
                 pago.getReferenciaPasarela(),

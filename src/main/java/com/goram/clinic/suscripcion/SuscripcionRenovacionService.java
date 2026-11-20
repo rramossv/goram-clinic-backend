@@ -1,13 +1,6 @@
 package com.goram.clinic.suscripcion;
 
-import com.goram.clinic.pago.EstadoPago;
-import com.goram.clinic.pago.Pago;
-import com.goram.clinic.pago.PagoRepository;
-import com.goram.clinic.pago.ProcesadorPago;
-import com.goram.clinic.pago.ResultadoCobro;
-import com.goram.clinic.tenant.EstadoTenant;
 import com.goram.clinic.tenant.Tenant;
-import com.goram.clinic.tenant.TenantRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -29,9 +22,7 @@ public class SuscripcionRenovacionService {
     private static final int DIAS_CICLO_FACTURACION = 30;
 
     private final SuscripcionRepository suscripcionRepository;
-    private final PagoRepository pagoRepository;
-    private final TenantRepository tenantRepository;
-    private final ProcesadorPago procesadorPago;
+    private final CobroSuscripcion cobro;
     private final AccesoSuscripcion acceso;
 
     @Transactional
@@ -41,24 +32,14 @@ public class SuscripcionRenovacionService {
                 .findByEstadoAndProximaFechaCobroLessThanEqual(EstadoSuscripcion.ACTIVA, ahora);
 
         for (Suscripcion suscripcion : vencidas) {
-            ResultadoCobro resultado = procesadorPago.cobrar(
-                    suscripcion.getPlan().getPrecioMensual(),
+            CobroSuscripcion.Resultado resultado = cobro.cobrar(suscripcion,
                     "Renovacion GoRam Clinic - " + suscripcion.getPlan().getNombre());
-
-            Pago pago = pagoRepository.save(Pago.builder()
-                    .tenant(suscripcion.getTenant())
-                    .suscripcion(suscripcion)
-                    .monto(suscripcion.getPlan().getPrecioMensual())
-                    .metodo(procesadorPago.nombre())
-                    .estado(resultado.exitoso() ? EstadoPago.EXITOSO : EstadoPago.FALLIDO)
-                    .referenciaPasarela(resultado.referencia())
-                    .build());
 
             if (resultado.exitoso()) {
                 suscripcion.setProximaFechaCobro(ahora.plus(DIAS_CICLO_FACTURACION, ChronoUnit.DAYS));
             } else {
                 suscripcion.setEstado(EstadoSuscripcion.PENDIENTE_PAGO);
-                log.warn("Renovacion fallida para suscripcion {}: pago {}", suscripcion.getId(), pago.getId());
+                log.warn("Renovacion fallida para suscripcion {}: pago {}", suscripcion.getId(), resultado.pago().getId());
             }
             suscripcionRepository.save(suscripcion);
             acceso.olvidar(suscripcion.getTenant().getId());

@@ -74,6 +74,12 @@ public final class ConocimientoAsistente {
             new Tema("soporte", List.of("soporte", "hablar con alguien", "una persona", "contacto", "contactar", "correo", "problema", "error", "falla", "no funciona", "reclamo"),
                     "Si algo no funciona como espera o necesita ayuda de una persona, escríbanos a " + CONTACTO + " contando qué pasó y en qué pantalla. Le respondemos lo antes posible.",
                     null, List.of("Enséñeme a usarlo", "¿Cómo agendo una cita?")),
+            new Tema("referidos", List.of("referido", "referidos", "invitar", "invite", "recomendar", "recomiendo", "mi enlace", "billetera", "saldo", "descuento", "gane"),
+                    """
+                    En Suscripción, sección Invite y gane, está su enlace para invitar a otros médicos; puede copiarlo o enviarlo por WhatsApp. \
+                    Cuando un consultorio o clínica se registra con su enlace y paga su primer mes, usted recibe saldo en su billetera (el monto aparece ahí mismo). \
+                    Ese saldo se descuenta solo de su siguiente mensualidad: si tiene $10 y su plan cuesta $30, a su tarjeta se cobran $20. El saldo no se retira en efectivo.""",
+                    null, List.of("¿Puedo cambiar de plan después?", "Enséñeme a usarlo")),
             new Tema("precios", List.of("cuanto", "cuesta", "precio", "precios", "plan", "planes", "costo", "pagar", "mensual", "tarifa", "valor", "cobran"),
                     "", "planes", List.of("¿Cuál plan me conviene?", "¿Qué incluye la facturación electrónica?", "Enséñeme a usarlo")),
             new Tema("plan-conviene", List.of("conviene", "recomienda", "cual plan", "elegir", "escoger", "atiendo solo", "varios medicos", "varios doctores"),

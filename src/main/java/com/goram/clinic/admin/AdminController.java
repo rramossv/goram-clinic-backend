@@ -3,7 +3,11 @@ package com.goram.clinic.admin;
 import com.goram.clinic.common.ForbiddenException;
 import com.goram.clinic.security.JwtPrincipal;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotNull;
+import java.math.BigDecimal;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import java.util.List;
@@ -29,6 +33,9 @@ public class AdminController {
     }
 
     public record CambioEstado(boolean activa) {
+    }
+
+    public record PremioReferido(@NotNull @DecimalMin("0.00") @DecimalMax("100.00") BigDecimal monto) {
     }
 
     private static void exigirSuperAdmin(JwtPrincipal p) {
@@ -59,6 +66,12 @@ public class AdminController {
     public AdminService.Clinica pagoManual(@PathVariable UUID id, @Valid @RequestBody PagoManual pago, @AuthenticationPrincipal JwtPrincipal p) {
         exigirSuperAdmin(p);
         return adminService.registrarPagoManual(id, pago.meses(), pago.referencia());
+    }
+
+    @PostMapping("/clinicas/{id}/premio-referido")
+    public AdminService.Clinica premioReferido(@PathVariable UUID id, @Valid @RequestBody PremioReferido premio, @AuthenticationPrincipal JwtPrincipal p) {
+        exigirSuperAdmin(p);
+        return adminService.cambiarPremioReferido(id, premio.monto());
     }
 
     @PostMapping("/clinicas/{id}/estado")

@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
@@ -60,6 +61,18 @@ public class Tenant {
     @Column(name = "modo_iva", nullable = false)
     @Builder.Default
     private ModoIva modoIva = ModoIva.INCLUIDO;
+
+    // programa de referidos (V25): su enlace de invitacion, quien la invito y
+    // cuanto gana por cada clinica invitada que paga
+    @Column(name = "codigo_referido", nullable = false, unique = true, updatable = false)
+    private String codigoReferido;
+
+    @Column(name = "referido_por", updatable = false)
+    private UUID referidoPor;
+
+    @Column(name = "premio_referido", nullable = false)
+    @Builder.Default
+    private BigDecimal premioReferido = new BigDecimal("3.00");
 
     @Column(name = "creado_en", nullable = false, updatable = false)
     @Builder.Default
