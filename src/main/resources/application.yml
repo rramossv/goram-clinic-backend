@@ -91,6 +91,18 @@ pagos:
   # deja en false para que nadie active una clinica sin pagar.
   simulados: ${PAGOS_SIMULADOS:false}
 
+wompi:
+  # Aplicativo de Wompi El Salvador (panel.wompi.sv). Con ambas llaves los
+  # cobros pasan por enlaces de pago de Wompi; vacias = procesador simulado.
+  app-id: ${WOMPI_APP_ID:}
+  api-secret: ${WOMPI_API_SECRET:}
+  # El aplicativo en modo "desarrollo" manda transacciones con esReal=false.
+  # Solo se aceptan si esto es true (pruebas); en produccion queda en false.
+  aceptar-pruebas: ${WOMPI_ACEPTAR_PRUEBAS:false}
+  # Direccion publica del servidor para el webhook; por defecto la misma del
+  # frontend (nginx reenvia /api al backend).
+  url-publica: ${WOMPI_URL_PUBLICA:${FRONTEND_URL:http://localhost:5173}}
+
 cors:
   # Vite corre en :5173 por defecto; separar por coma si hay mas de un origen.
   allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}

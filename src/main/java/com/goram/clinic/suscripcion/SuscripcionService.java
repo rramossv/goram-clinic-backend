@@ -63,6 +63,8 @@ public class SuscripcionService {
         }
 
         suscripcion.setPlan(nuevo);
+        // un precio pactado era para el plan anterior; el nuevo cobra su precio
+        suscripcion.getTenant().setPrecioEspecial(null);
         Suscripcion guardada = suscripcionRepository.save(suscripcion);
         return SuscripcionResponse.from(guardada, acceso.requierePago(guardada));
     }
@@ -93,6 +95,7 @@ public class SuscripcionService {
             acceso.olvidar(suscripcion.getTenant().getId());
         }
 
-        return PagoResponse.from(resultado.pago(), resultado.exitoso() ? null : resultado.cobro().mensaje());
+        // con Wompi el pago queda PENDIENTE y la clinica sigue en su enlace de pago
+        return PagoResponse.from(resultado.pago(), resultado.exitoso() || resultado.pendiente() ? null : resultado.cobro().mensaje());
     }
 }

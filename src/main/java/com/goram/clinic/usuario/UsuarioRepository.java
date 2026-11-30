@@ -15,4 +15,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     long countByActivoTrueAndAtiendePacientesTrue();
 
     Optional<Usuario> findByPasswordResetToken(String passwordResetToken);
+
+    java.util.List<Usuario> findByTenant_IdAndRolAndActivoTrue(UUID tenantId, Rol rol);
 }

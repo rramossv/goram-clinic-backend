@@ -13,7 +13,9 @@ public record PagoResponse(
         String estado,
         String referenciaPasarela,
         Instant creadoEn,
-        String mensaje) {
+        String mensaje,
+        // pago PENDIENTE de Wompi: a donde mandar a la clinica a pagar
+        String enlacePago) {
 
     public static PagoResponse from(Pago pago) {
         return from(pago, null);
@@ -28,6 +30,7 @@ public record PagoResponse(
                 pago.getEstado().name(),
                 pago.getReferenciaPasarela(),
                 pago.getCreadoEn(),
-                mensaje);
+                mensaje,
+                pago.getEstado() == EstadoPago.PENDIENTE ? pago.getEnlaceUrl() : null);
     }
 }

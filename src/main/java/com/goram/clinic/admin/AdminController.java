@@ -74,6 +74,16 @@ public class AdminController {
         return adminService.cambiarPremioReferido(id, premio.monto());
     }
 
+    /** monto null o vacio = vuelve al precio del plan */
+    public record PrecioEspecial(@DecimalMin("0") @DecimalMax("1000") BigDecimal monto) {
+    }
+
+    @PostMapping("/clinicas/{id}/precio-especial")
+    public AdminService.Clinica precioEspecial(@PathVariable UUID id, @Valid @RequestBody PrecioEspecial precio, @AuthenticationPrincipal JwtPrincipal p) {
+        exigirSuperAdmin(p);
+        return adminService.cambiarPrecioEspecial(id, precio.monto());
+    }
+
     @PostMapping("/clinicas/{id}/estado")
     public AdminService.Clinica estado(@PathVariable UUID id, @RequestBody CambioEstado cambio, @AuthenticationPrincipal JwtPrincipal p) {
         exigirSuperAdmin(p);

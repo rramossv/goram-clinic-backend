@@ -7,6 +7,7 @@ import com.goram.clinic.pago.Pago;
 import com.goram.clinic.pago.PagoRepository;
 import com.goram.clinic.referido.BilleteraService;
 import com.goram.clinic.suscripcion.AccesoSuscripcion;
+import com.goram.clinic.suscripcion.CobroSuscripcion;
 import com.goram.clinic.suscripcion.EstadoSuscripcion;
 import com.goram.clinic.suscripcion.Suscripcion;
 import com.goram.clinic.suscripcion.SuscripcionRepository;
@@ -54,7 +55,9 @@ public class AdminService {
                           String plan, BigDecimal precioMensual, String estadoSuscripcion, boolean requierePago,
                           Instant proximaFechaCobro, Instant ultimoPagoEn, long usuarios, long pacientes, long consultas30Dias,
                           String codigoReferido, BigDecimal premioReferido, BigDecimal saldoBilletera,
-                          long invitadas, long invitadasPagadas, String invitadaPor) {
+                          long invitadas, long invitadasPagadas, String invitadaPor,
+                          // precioMensual ya es el que paga; precioPlan el de lista
+                          boolean precioEspecial, BigDecimal precioPlan) {
     }
 
     public record PagoAdmin(UUID id, BigDecimal monto, String metodo, String estado, String referencia, Instant creadoEn) {
@@ -96,13 +99,14 @@ public class AdminService {
                     Object[] a = admins.get(t.getId());
                     return new Clinica(t.getId(), t.getNombre(), t.getNit(), t.getTipoPractica().name(), t.getEstado().name(), t.getCreadoEn(),
                             a == null ? null : (String) a[1], a == null ? null : (String) a[2], t.getTelefono(),
-                            s == null ? null : s.getPlan().getNombre(), s == null ? null : s.getPlan().getPrecioMensual(),
+                            s == null ? null : s.getPlan().getNombre(), s == null ? null : CobroSuscripcion.precio(s),
                             s == null ? null : s.getEstado().name(), s == null || acceso.requierePago(s),
                             s == null ? null : s.getProximaFechaCobro(), ultimoPago.get(t.getId()),
                             usuarios.getOrDefault(t.getId(), 0L), pacientes.getOrDefault(t.getId(), 0L), consultas.getOrDefault(t.getId(), 0L),
                             t.getCodigoReferido(), t.getPremioReferido(), saldos.getOrDefault(t.getId(), BigDecimal.ZERO),
                             invitadas.getOrDefault(t.getId(), 0L), pagadas.getOrDefault(t.getId(), 0L),
-                            t.getReferidoPor() == null ? null : nombres.get(t.getReferidoPor()));
+                            t.getReferidoPor() == null ? null : nombres.get(t.getReferidoPor()),
+                            t.getPrecioEspecial() != null, s == null ? null : s.getPlan().getPrecioMensual());
                 })
                 .sorted(Comparator.comparing(Clinica::registradaEn).reversed())
                 .toList();
@@ -142,7 +146,7 @@ public class AdminService {
             throw new BadRequestException("Registre entre 1 y 12 meses");
         }
         Suscripcion s = suscripcion(tenantId);
-        BigDecimal monto = s.getPlan().getPrecioMensual().multiply(BigDecimal.valueOf(meses));
+        BigDecimal monto = CobroSuscripcion.precio(s).multiply(BigDecimal.valueOf(meses));
         Pago pago = pagoRepository.save(Pago.builder()
                 .tenant(s.getTenant())
                 .suscripcion(s)
@@ -168,6 +172,15 @@ public class AdminService {
     public Clinica cambiarPremioReferido(UUID tenantId, BigDecimal monto) {
         Tenant t = tenantRepository.findById(tenantId).orElseThrow(() -> new NotFoundException("Clínica no encontrada"));
         t.setPremioReferido(monto.setScale(2, java.math.RoundingMode.HALF_UP));
+        tenantRepository.save(t);
+        return buscar(tenantId);
+    }
+
+    /** Mensualidad pactada con esta clinica; null vuelve al precio del plan. */
+    @Transactional
+    public Clinica cambiarPrecioEspecial(UUID tenantId, BigDecimal monto) {
+        Tenant t = tenantRepository.findById(tenantId).orElseThrow(() -> new NotFoundException("Clínica no encontrada"));
+        t.setPrecioEspecial(monto == null ? null : monto.setScale(2, java.math.RoundingMode.HALF_UP));
         tenantRepository.save(t);
         return buscar(tenantId);
     }

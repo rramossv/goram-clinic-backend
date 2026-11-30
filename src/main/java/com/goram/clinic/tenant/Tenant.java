@@ -74,6 +74,10 @@ public class Tenant {
     @Builder.Default
     private BigDecimal premioReferido = new BigDecimal("3.00");
 
+    // V26: mensualidad pactada con esta clinica; null = precio del plan
+    @Column(name = "precio_especial")
+    private BigDecimal precioEspecial;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     @Builder.Default
     private Instant creadoEn = Instant.now();

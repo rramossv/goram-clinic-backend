@@ -1,0 +1,169 @@
+package com.goram.clinic.pago.wompi;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import java.math.BigDecimal;
+import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.web.client.RestClient;
+
+/**
+ * API REST de Wompi El Salvador (docs.wompi.sv). Autenticacion OAuth2
+ * client_credentials con el App ID y el API Secret del aplicativo; el mismo
+ * API Secret firma (HMAC-SHA256) los webhooks y el regreso del cliente.
+ * El modo de pruebas no tiene URLs propias: se elige en el panel de Wompi y
+ * las transacciones llegan con esReal=false.
+ */
+@Component
+@Slf4j
+public class WompiCliente {
+
+    public record Enlace(String id, String url) {
+    }
+
+    public record Transaccion(String id, boolean aprobada, boolean real, BigDecimal monto) {
+    }
+
+    private final String appId;
+    private final String apiSecret;
+    private final String urlId;
+    private final RestClient api;
+    private final RestClient identidad;
+
+    private String token;
+    private Instant tokenVence = Instant.EPOCH;
+
+    public WompiCliente(@Value("${wompi.app-id:}") String appId,
+                        @Value("${wompi.api-secret:}") String apiSecret,
+                        @Value("${wompi.url-api:https://api.wompi.sv}") String urlApi,
+                        @Value("${wompi.url-id:https://id.wompi.sv}") String urlId) {
+        this.appId = appId.trim();
+        this.apiSecret = apiSecret.trim();
+        this.urlId = urlId;
+        HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+        JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory(http);
+        fabrica.setReadTimeout(Duration.ofSeconds(20));
+        this.api = RestClient.builder().baseUrl(urlApi).requestFactory(fabrica).build();
+        this.identidad = RestClient.builder().requestFactory(fabrica).build();
+    }
+
+    /** Sin credenciales el sistema sigue con el procesador simulado. */
+    public boolean configurado() {
+        return !appId.isBlank() && !apiSecret.isBlank();
+    }
+
+    /** Enlace de un solo uso por el monto exacto (no editable). */
+    public Enlace crearEnlace(String referencia, BigDecimal monto, String producto, String urlRedirect, String urlWebhook) {
+        Map<String, Object> configuracion = new LinkedHashMap<>();
+        configuracion.put("urlRedirect", urlRedirect);
+        configuracion.put("esMontoEditable", false);
+        configuracion.put("esCantidadEditable", false);
+        configuracion.put("cantidadPorDefecto", 1);
+        configuracion.put("urlWebhook", urlWebhook);
+        configuracion.put("notificarTransaccionCliente", true);
+
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("identificadorEnlaceComercio", referencia);
+        cuerpo.put("monto", monto);
+        cuerpo.put("nombreProducto", producto);
+        cuerpo.put("configuracion", configuracion);
+        cuerpo.put("limitesDeUso", Map.of("cantidadMaximaPagosExitosos", 1));
+
+        JsonNode r = api.post().uri("/EnlacePago")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(cuerpo)
+                .retrieve()
+                .body(JsonNode.class);
+        if (r == null || r.path("urlEnlace").asText().isBlank()) {
+            throw new IllegalStateException("Wompi no devolvió el enlace de pago");
+        }
+        return new Enlace(r.path("idEnlace").asText(), r.path("urlEnlace").asText());
+    }
+
+    /** La verdad sobre una transaccion, preguntada directo a Wompi. */
+    public Transaccion consultar(String idTransaccion) {
+        JsonNode r = api.get().uri("/TransaccionCompra/{id}", idTransaccion)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token())
+                .retrieve()
+                .body(JsonNode.class);
+        if (r == null) {
+            throw new IllegalStateException("Wompi no devolvió la transacción " + idTransaccion);
+        }
+        return new Transaccion(
+                r.path("idTransaccion").asText(idTransaccion),
+                r.path("esAprobada").asBoolean(false),
+                r.path("esReal").asBoolean(false),
+                monto(r.path("monto")));
+    }
+
+    // Wompi puede mandarlo como numero o como texto
+    private static BigDecimal monto(JsonNode n) {
+        try {
+            return n.isMissingNode() || n.isNull() ? null : new BigDecimal(n.asText().trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** HMAC-SHA256 en hexadecimal con el API Secret, comparado en tiempo constante. */
+    public boolean firmaValida(byte[] datos, String hash) {
+        if (hash == null || hash.isBlank() || !configurado()) {
+            return false;
+        }
+        byte[] esperado = hmac(datos).getBytes(StandardCharsets.US_ASCII);
+        byte[] recibido = hash.trim().toLowerCase().getBytes(StandardCharsets.US_ASCII);
+        return MessageDigest.isEqual(esperado, recibido);
+    }
+
+    public boolean firmaValida(String datos, String hash) {
+        return firmaValida(datos.getBytes(StandardCharsets.UTF_8), hash);
+    }
+
+    private String hmac(byte[] datos) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(apiSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return HexFormat.of().formatHex(mac.doFinal(datos));
+        } catch (Exception e) {
+            throw new IllegalStateException("No se pudo calcular la firma", e);
+        }
+    }
+
+    private synchronized String token() {
+        if (token != null && Instant.now().isBefore(tokenVence)) {
+            return token;
+        }
+        LinkedMultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("grant_type", "client_credentials");
+        form.add("audience", "wompi_api");
+        form.add("client_id", appId);
+        form.add("client_secret", apiSecret);
+        JsonNode r = identidad.post().uri(urlId + "/connect/token")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(form)
+                .retrieve()
+                .body(JsonNode.class);
+        if (r == null || r.path("access_token").asText().isBlank()) {
+            throw new IllegalStateException("Wompi no entregó el token de acceso");
+        }
+        token = r.path("access_token").asText();
+        // un minuto de margen antes de que venza
+        tokenVence = Instant.now().plusSeconds(Math.max(60, r.path("expires_in").asLong(3600) - 60));
+        return token;
+    }
+}

@@ -61,6 +61,16 @@ public class Pago {
     @Column(name = "referencia_pasarela")
     private String referenciaPasarela;
 
+    // enlace de pago de Wompi (solo pagos PENDIENTE/confirmados por Wompi)
+    @Column(name = "enlace_id")
+    private String enlaceId;
+
+    @Column(name = "enlace_url")
+    private String enlaceUrl;
+
+    @Column(name = "confirmado_en")
+    private Instant confirmadoEn;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     @Builder.Default
     private Instant creadoEn = Instant.now();

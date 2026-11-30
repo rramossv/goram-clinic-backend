@@ -50,7 +50,7 @@ public class ReferidoController {
         Tenant tenant = tenantRepository.findById(tenantId).orElseThrow(() -> new NotFoundException("Clínica no encontrada"));
         BigDecimal saldo = billetera.saldo(tenantId);
         BigDecimal precio = suscripcionRepository.findByTenantId(tenantId)
-                .map(Suscripcion::getPlan).map(p -> p.getPrecioMensual()).orElse(BigDecimal.ZERO);
+                .map(com.goram.clinic.suscripcion.CobroSuscripcion::precio).orElse(BigDecimal.ZERO);
         BigDecimal aTarjeta = precio.subtract(saldo.max(BigDecimal.ZERO).min(precio));
         return new Billetera(tenant.getCodigoReferido(), tenant.getPremioReferido(), saldo, precio, aTarjeta,
                 billetera.invitadas(tenantId), billetera.movimientos(tenantId));

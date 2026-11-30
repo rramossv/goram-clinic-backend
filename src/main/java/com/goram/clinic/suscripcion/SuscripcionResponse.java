@@ -18,7 +18,10 @@ public record SuscripcionResponse(
         Instant fechaInicio,
         Instant proximaFechaCobro,
         boolean requierePago,
-        Instant finGracia) {
+        Instant finGracia,
+        // precioMensual ya es el que paga esta clinica; esto dice si es pactado
+        boolean precioEspecial,
+        BigDecimal precioPlan) {
 
     public static SuscripcionResponse from(Suscripcion suscripcion, boolean requierePago) {
         boolean enGracia = suscripcion.getEstado() == EstadoSuscripcion.PENDIENTE_PAGO && !requierePago;
@@ -26,11 +29,13 @@ public record SuscripcionResponse(
                 suscripcion.getId(),
                 suscripcion.getPlan().getCodigo(),
                 suscripcion.getPlan().getNombre(),
-                suscripcion.getPlan().getPrecioMensual(),
+                CobroSuscripcion.precio(suscripcion),
                 suscripcion.getEstado().name(),
                 suscripcion.getFechaInicio(),
                 suscripcion.getProximaFechaCobro(),
                 requierePago,
-                enGracia ? AccesoSuscripcion.finGracia(suscripcion) : null);
+                enGracia ? AccesoSuscripcion.finGracia(suscripcion) : null,
+                suscripcion.getTenant().getPrecioEspecial() != null,
+                suscripcion.getPlan().getPrecioMensual());
     }
 }

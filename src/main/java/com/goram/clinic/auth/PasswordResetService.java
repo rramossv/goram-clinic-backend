@@ -42,8 +42,8 @@ public class PasswordResetService {
             String cuerpo = """
                     <p>Hola %s,</p>
                     <p>Recibimos una solicitud para restablecer su contraseña en GoRam Clinic.</p>
-                    <p><a href="%s">Hace click aqui para elegir una nueva contrasena</a></p>
-                    <p>Este enlace vence en 1 hora. Si no pediste esto, podes ignorar este correo.</p>
+                    <p><a href="%s">Toque aquí para elegir una nueva contraseña</a></p>
+                    <p>Este enlace vence en 1 hora. Si usted no lo pidió, puede ignorar este correo.</p>
                     """.formatted(usuario.getNombre(), enlace);
             emailSender.enviar(usuario.getEmail(), "Restablecer su contraseña de GoRam Clinic", cuerpo);
         });

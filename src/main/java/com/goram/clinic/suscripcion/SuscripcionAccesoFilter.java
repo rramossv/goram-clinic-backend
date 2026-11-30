@@ -21,7 +21,8 @@ public class SuscripcionAccesoFilter extends OncePerRequestFilter {
 
     private static final List<String> LIBRES = List.of(
             "/api/v1/auth/", "/api/v1/suscripciones", "/api/v1/planes", "/api/v1/publico/",
-            "/api/v1/clinicas/registro", "/api/v1/clinica", "/api/v1/asistente", "/api/v1/usuarios/me");
+            "/api/v1/clinicas/registro", "/api/v1/clinica", "/api/v1/asistente", "/api/v1/usuarios/me",
+            "/api/v1/pagos/wompi/");
 
     private final AccesoSuscripcion acceso;
 

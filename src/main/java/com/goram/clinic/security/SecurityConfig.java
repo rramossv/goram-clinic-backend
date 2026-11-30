@@ -91,6 +91,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/planes").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/publico/recetas/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/publico/invitacion/*").permitAll()
+                        // firmado con el API Secret de Wompi (WompiController)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/pagos/wompi/webhook").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         // Sin esto, cuando Spring MVC hace forward interno a /error (p.ej.
                         // para devolver un 400 por JSON malformado), Spring Security lo

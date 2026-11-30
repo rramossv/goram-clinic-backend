@@ -8,6 +8,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.goram.clinic.notificacion.EmailSender;
+import com.goram.clinic.pago.wompi.WompiCliente;
+import com.goram.clinic.usuario.Rol;
+import com.goram.clinic.usuario.Usuario;
+import com.goram.clinic.usuario.UsuarioRepository;
 import com.goram.clinic.pago.EstadoPago;
 import com.goram.clinic.pago.Pago;
 import com.goram.clinic.pago.PagoRepository;
@@ -61,13 +66,71 @@ class SuscripcionRenovacionServiceTest {
 
     @Mock
     private BilleteraService billetera;
+    @Mock
+    private WompiCliente wompi;
+    @Mock
+    private UsuarioRepository usuarioRepository;
+    @Mock
+    private EmailSender emailSender;
 
     @org.junit.jupiter.api.BeforeEach
     void setUp() {
         lenient().when(billetera.saldo(any())).thenReturn(BigDecimal.ZERO);
+        lenient().when(wompi.configurado()).thenReturn(false);
         service = new SuscripcionRenovacionService(suscripcionRepository,
-                new CobroSuscripcion(pagoRepository, procesadorPago, billetera),
-                new AccesoSuscripcion(suscripcionRepository, pagoRepository));
+                new CobroSuscripcion(pagoRepository, procesadorPago, billetera, wompi),
+                new AccesoSuscripcion(suscripcionRepository, pagoRepository),
+                usuarioRepository, emailSender);
+    }
+
+    @Test
+    void conPrecioEspecialSeCobraElPactadoYNoElDelPlan() {
+        Suscripcion suscripcion = suscripcionActiva(EstadoTenant.ACTIVO);
+        suscripcion.getTenant().setPrecioEspecial(new BigDecimal("25.00"));
+        when(suscripcionRepository.findByEstadoAndProximaFechaCobroLessThanEqual(eq(EstadoSuscripcion.ACTIVA), any()))
+                .thenReturn(List.of(suscripcion));
+        when(procesadorPago.cobrar(eq(new BigDecimal("25.00")), any())).thenReturn(new ResultadoCobro(true, "ref-25", "ok"));
+        when(procesadorPago.nombre()).thenReturn("SIMULADO");
+        when(pagoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        service.renovarActivasVencidas();
+
+        ArgumentCaptor<Pago> pago = ArgumentCaptor.forClass(Pago.class);
+        verify(pagoRepository).save(pago.capture());
+        assertThat(pago.getValue().getMonto()).isEqualByComparingTo("25.00");
+        assertThat(suscripcion.getEstado()).isEqualTo(EstadoSuscripcion.ACTIVA);
+    }
+
+    @Test
+    void conWompiLaRenovacionCreaUnEnlaceYSeLoMandaAlAdministrador() {
+        Suscripcion suscripcion = suscripcionActiva(EstadoTenant.ACTIVO);
+        Instant fechaOriginal = suscripcion.getProximaFechaCobro();
+        when(suscripcionRepository.findByEstadoAndProximaFechaCobroLessThanEqual(eq(EstadoSuscripcion.ACTIVA), any()))
+                .thenReturn(List.of(suscripcion));
+        when(billetera.saldo(suscripcion.getTenant().getId())).thenReturn(new BigDecimal("3.00"));
+        when(wompi.configurado()).thenReturn(true);
+        when(pagoRepository.save(any())).thenAnswer(inv -> {
+            Pago p = inv.getArgument(0);
+            if (p.getId() == null) {
+                p.setId(UUID.randomUUID());
+            }
+            return p;
+        });
+        when(wompi.crearEnlace(any(), eq(new BigDecimal("42.00")), any(), any(), any()))
+                .thenReturn(new WompiCliente.Enlace("77", "https://lk.wompi.sv/abc"));
+        when(usuarioRepository.findByTenant_IdAndRolAndActivoTrue(suscripcion.getTenant().getId(), Rol.ADMIN_CLINICA))
+                .thenReturn(List.of(Usuario.builder().email("doctor@ejemplo.sv").build()));
+
+        service.renovarActivasVencidas();
+
+        verify(procesadorPago, never()).cobrar(any(), any());
+        // el saldo solo se descuenta cuando Wompi confirma el pago
+        verify(billetera, never()).descontar(any(), any(), any(), any());
+        assertThat(suscripcion.getEstado()).isEqualTo(EstadoSuscripcion.PENDIENTE_PAGO);
+        assertThat(suscripcion.getProximaFechaCobro()).isEqualTo(fechaOriginal);
+        ArgumentCaptor<String> cuerpo = ArgumentCaptor.forClass(String.class);
+        verify(emailSender).enviar(eq("doctor@ejemplo.sv"), any(), cuerpo.capture());
+        assertThat(cuerpo.getValue()).contains("https://lk.wompi.sv/abc").contains("$42.00");
     }
 
     @Test
