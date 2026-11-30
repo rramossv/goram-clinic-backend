@@ -145,12 +145,8 @@ class AuthTest {
         String doctorId = objectMapper.readTree(crearDoctorJson).get("id").asText();
 
         // Confirma que SI podia loguearse antes de desactivarlo.
-        mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"email":"doctor3@auth-test.com","password":"password123"}
-                                """))
-                .andExpect(status().isOk());
+        String tokenDoctor = objectMapper.readTree(login("doctor3@auth-test.com", "password123")).get("token").asText();
+        assertThat(tokenDoctor).isNotBlank();
 
         mockMvc.perform(patch("/api/v1/usuarios/" + doctorId + "/activo")
                         .header("Authorization", "Bearer " + tokenAdmin)
@@ -164,5 +160,29 @@ class AuthTest {
                                 {"email":"doctor3@auth-test.com","password":"password123"}
                                 """))
                 .andExpect(status().isUnauthorized());
+
+        // su sesion abierta tampoco se puede seguir renovando
+        mockMvc.perform(post("/api/v1/auth/renovar").header("Authorization", "Bearer " + tokenDoctor))
+                .andExpect(status().isUnauthorized());
+    }
+
+    // El medico deja el sistema abierto durante la consulta: el navegador
+    // renueva la sesion y el token nuevo sirve igual que el del login.
+    @Test
+    void unaSesionAbiertaSeRenuevaConUnTokenNuevo() throws Exception {
+        String email = registrarClinica("06142000000004", "admin4@auth-test.com");
+        String token = objectMapper.readTree(login(email, "password123")).get("token").asText();
+        mockMvc.perform(post("/api/v1/suscripciones/pagar").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
+
+        String json = mockMvc.perform(post("/api/v1/auth/renovar").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        var nodo = objectMapper.readTree(json);
+        assertThat(nodo.get("tenantId").asText()).isEqualTo(tenantId.toString());
+        assertThat(nodo.get("expiraEnMinutos").asLong()).isGreaterThan(60);
+
+        mockMvc.perform(get("/api/v1/pacientes").header("Authorization", "Bearer " + nodo.get("token").asText()))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/auth/renovar")).andExpect(status().isUnauthorized());
     }
 }

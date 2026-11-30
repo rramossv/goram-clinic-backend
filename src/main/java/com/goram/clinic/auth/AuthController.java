@@ -34,6 +34,17 @@ public class AuthController {
         }
     }
 
+    @PostMapping("/renovar")
+    public LoginResponse renovar(@AuthenticationPrincipal JwtPrincipal principal) {
+        // el super admin no tiene tenant: igual que en login se busca sin RLS
+        TenantContext.set(null, true);
+        try {
+            return authService.renovar(principal.usuarioId());
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
     // endpoint protegido de prueba: confirma que el JWT + resolucion de tenant
     // funcionan de extremo a extremo (sin volver a consultar la base de datos)
     @GetMapping("/me")

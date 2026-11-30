@@ -13,6 +13,8 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -36,7 +38,23 @@ public class AuthService {
 
         Usuario usuario = usuarioRepository.findByEmail(request.email())
                 .orElseThrow(() -> new UnauthorizedException("Credenciales inválidas"));
+        return emitir(usuario);
+    }
 
+    /**
+     * Sesion deslizante: mientras el sistema esta abierto, el navegador pide un
+     * token nuevo antes de que venza el actual. Se vuelve a leer el usuario, asi
+     * que un usuario desactivado o una clinica suspendida no se renuevan.
+     */
+    @Transactional(readOnly = true)
+    public LoginResponse renovar(UUID usuarioId) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .filter(Usuario::isActivo)
+                .orElseThrow(() -> new UnauthorizedException("Su sesión ya no es válida"));
+        return emitir(usuario);
+    }
+
+    private LoginResponse emitir(Usuario usuario) {
         // Suspension manual de GoRam (no la falta de pago: esa deja entrar para
         // pagar y la bloquea AccesoSuscripcion). No revoca JWTs ya emitidos.
         if (usuario.getTenant() != null && usuario.getTenant().getEstado() == EstadoTenant.SUSPENDIDO) {
