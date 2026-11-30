@@ -130,25 +130,44 @@ public class WompiCliente {
         }
     }
 
-    /** HMAC-SHA256 en hexadecimal con el API Secret, comparado en tiempo constante. */
+    /**
+     * HMAC-SHA256 con el API Secret, comparado en tiempo constante. La guia de
+     * Wompi muestra hexadecimal; se acepta tambien Base64 por si el webhook lo
+     * manda asi (sigue siendo la misma firma con el mismo secreto).
+     */
     public boolean firmaValida(byte[] datos, String hash) {
         if (hash == null || hash.isBlank() || !configurado()) {
             return false;
         }
-        byte[] esperado = hmac(datos).getBytes(StandardCharsets.US_ASCII);
-        byte[] recibido = hash.trim().toLowerCase().getBytes(StandardCharsets.US_ASCII);
-        return MessageDigest.isEqual(esperado, recibido);
+        byte[] firma = hmacBytes(datos);
+        String recibido = hash.trim();
+        boolean hex = MessageDigest.isEqual(HexFormat.of().formatHex(firma).getBytes(StandardCharsets.US_ASCII),
+                recibido.toLowerCase().getBytes(StandardCharsets.US_ASCII));
+        boolean base64 = MessageDigest.isEqual(java.util.Base64.getEncoder().encodeToString(firma).getBytes(StandardCharsets.US_ASCII),
+                recibido.getBytes(StandardCharsets.US_ASCII));
+        return hex || base64;
     }
 
     public boolean firmaValida(String datos, String hash) {
         return firmaValida(datos.getBytes(StandardCharsets.UTF_8), hash);
     }
 
-    private String hmac(byte[] datos) {
+    /** Para el registro cuando una firma no coincide: formato recibido, sin exponer el secreto. */
+    public String describirFirma(byte[] datos, String hash) {
+        if (hash == null) {
+            return "sin header de firma";
+        }
+        String h = hash.trim();
+        String esperado = HexFormat.of().formatHex(hmacBytes(datos));
+        return "recibida len=" + h.length() + " inicio=" + h.substring(0, Math.min(10, h.length()))
+                + " | esperada(hex) inicio=" + esperado.substring(0, 10) + " | cuerpo=" + datos.length + " bytes";
+    }
+
+    private byte[] hmacBytes(byte[] datos) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(apiSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            return HexFormat.of().formatHex(mac.doFinal(datos));
+            return mac.doFinal(datos);
         } catch (Exception e) {
             throw new IllegalStateException("No se pudo calcular la firma", e);
         }

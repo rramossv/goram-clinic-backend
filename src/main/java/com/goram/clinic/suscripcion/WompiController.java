@@ -33,7 +33,7 @@ public class WompiController {
     public ResponseEntity<Void> webhook(@RequestBody byte[] cuerpo,
                                         @RequestHeader(value = "wompi_hash", required = false) String hash) throws IOException {
         if (!wompi.firmaValida(cuerpo, hash)) {
-            log.warn("Webhook de Wompi con firma invalida; se ignora");
+            log.warn("Webhook de Wompi con firma invalida; se ignora ({})", wompi.describirFirma(cuerpo, hash));
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         JsonNode n = mapper.readTree(cuerpo);
