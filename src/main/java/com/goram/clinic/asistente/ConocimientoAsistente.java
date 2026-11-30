@@ -63,7 +63,8 @@ public final class ConocimientoAsistente {
                     "agenda", List.of("¿Cómo agendo una cita?", "¿Cómo hago una receta?")),
             new Tema("membrete", List.of("firma", "logo", "membrete", "jvpm", "especialidad", "encabezado", "sello"),
                     """
-                    Su firma, especialidad y número de J.V.P.M. se cargan en Mi perfil, en "Membrete profesional" (abra el menú con su nombre, abajo a la izquierda). \
+                    Su firma, su sello, su especialidad y su número de J.V.P.M. se cargan en Mi perfil, en "Membrete profesional" (abra el menú con su nombre, abajo a la izquierda). \
+                    Para el sello, estámpelo en una hoja blanca y súbale una foto: el fondo se quita solo. Cada médico carga el suyo. \
                     El logo de la clínica se sube en Configuración. Desde ese momento salen en cada receta, constancia e incapacidad.""",
                     "receta", List.of("¿Cómo hago una receta?", "¿Cómo activo los avisos en el teléfono?")),
             new Tema("contrasena", List.of("contrasena", "clave", "password", "olvide"),

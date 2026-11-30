@@ -8,7 +8,8 @@ public record PerfilProfesionalResponse(
         String nombre,
         String especialidad,
         String jvpm,
-        String firmaImagen) {
+        String firmaImagen,
+        String selloImagen) {
 
     public static PerfilProfesionalResponse from(Usuario usuario) {
         return new PerfilProfesionalResponse(
@@ -16,6 +17,7 @@ public record PerfilProfesionalResponse(
                 usuario.getNombre(),
                 usuario.getEspecialidad(),
                 usuario.getJvpm(),
-                usuario.getFirmaImagen());
+                usuario.getFirmaImagen(),
+                usuario.getSelloImagen());
     }
 }

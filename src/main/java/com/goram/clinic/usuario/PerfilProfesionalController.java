@@ -39,6 +39,7 @@ public class PerfilProfesionalController {
         usuario.setEspecialidad(texto(request.especialidad()));
         usuario.setJvpm(texto(request.jvpm()));
         usuario.setFirmaImagen(ImagenDataUrl.validar(request.firmaImagen(), "la firma"));
+        usuario.setSelloImagen(ImagenDataUrl.validar(request.selloImagen(), "el sello"));
         return PerfilProfesionalResponse.from(usuarioRepository.save(usuario));
     }
 

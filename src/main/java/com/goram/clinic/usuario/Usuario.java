@@ -72,6 +72,10 @@ public class Usuario {
     @Column(name = "firma_imagen", columnDefinition = "TEXT")
     private String firmaImagen;
 
+    // V27: foto del sello del medico, junto a la firma en sus documentos
+    @Column(name = "sello_imagen", columnDefinition = "TEXT")
+    private String selloImagen;
+
     // Avisos push (V21): minutos antes de cada cita (0 = sin aviso), llegada a
     // sala de espera y resumen de la manana.
     @Column(name = "aviso_cita_minutos", nullable = false)
