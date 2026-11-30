@@ -34,6 +34,7 @@ public class WompiController {
                                         @RequestHeader(value = "wompi_hash", required = false) String hash) throws IOException {
         if (!wompi.firmaValida(cuerpo, hash)) {
             log.warn("Webhook de Wompi con firma invalida; se ignora ({})", wompi.describirFirma(cuerpo, hash));
+            log.info("Webhook Wompi [diagnostico] cuerpo: {}", resumen(cuerpo));
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         JsonNode n = mapper.readTree(cuerpo);
@@ -43,10 +44,19 @@ public class WompiController {
         try {
             ConfirmacionPago.Resultado r = confirmacion.confirmar(referencia, idTransaccion);
             log.info("Webhook Wompi: pago {} transaccion {} -> {}", referencia, idTransaccion, r.estado());
+            if (r.estado() == ConfirmacionPago.Estado.RECHAZADO) {
+                // cobros recurrentes: Wompi no documenta que trae; se registra para adaptarlo
+                log.info("Webhook Wompi [diagnostico] cuerpo: {}", resumen(cuerpo));
+            }
         } finally {
             TenantContext.clear();
         }
         return ResponseEntity.ok().build();
+    }
+
+    private static String resumen(byte[] cuerpo) {
+        String s = new String(cuerpo, java.nio.charset.StandardCharsets.UTF_8).replaceAll("\\s+", " ");
+        return s.length() > 3000 ? s.substring(0, 3000) + "…" : s;
     }
 
     /** El cliente regresa de Wompi a /pago-wompi con los parametros firmados. */
