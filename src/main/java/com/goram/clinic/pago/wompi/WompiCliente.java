@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.BufferingClientHttpRequestFactory;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
@@ -54,11 +55,20 @@ public class WompiCliente {
         this.appId = appId.trim();
         this.apiSecret = apiSecret.trim();
         this.urlId = urlId;
-        HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
-        JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory(http);
-        fabrica.setReadTimeout(Duration.ofSeconds(20));
-        this.api = RestClient.builder().baseUrl(urlApi).requestFactory(fabrica).build();
-        this.identidad = RestClient.builder().requestFactory(fabrica).build();
+        // El cortafuegos de Wompi (Azure Application Gateway) responde 403 a
+        // pedidos HTTP/2 con el cuerpo en partes, que es lo que el cliente de
+        // Java manda por defecto: HTTP/1.1 y cuerpo completo con Content-Length.
+        HttpClient http = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofSeconds(10))
+                .build();
+        JdkClientHttpRequestFactory directa = new JdkClientHttpRequestFactory(http);
+        directa.setReadTimeout(Duration.ofSeconds(20));
+        BufferingClientHttpRequestFactory fabrica = new BufferingClientHttpRequestFactory(directa);
+        this.api = RestClient.builder().baseUrl(urlApi).requestFactory(fabrica)
+                .defaultHeader(HttpHeaders.USER_AGENT, "GoRamClinic/1.0").build();
+        this.identidad = RestClient.builder().requestFactory(fabrica)
+                .defaultHeader(HttpHeaders.USER_AGENT, "GoRamClinic/1.0").build();
     }
 
     /** Sin credenciales el sistema sigue con el procesador simulado. */
