@@ -22,6 +22,7 @@ public class WompiController {
 
     private final WompiCliente wompi;
     private final ConfirmacionPago confirmacion;
+    private final CobroAutomatico automatico;
     private final ObjectMapper mapper;
 
     /**
@@ -40,12 +41,20 @@ public class WompiController {
         JsonNode n = mapper.readTree(cuerpo);
         String referencia = n.path("EnlacePago").path("IdentificadorEnlaceComercio").asText("");
         String idTransaccion = n.path("IdTransaccion").asText("");
+        String enlaceId = n.path("EnlacePago").path("Id").asText("");
         TenantContext.set(null, true);
         try {
-            ConfirmacionPago.Resultado r = confirmacion.confirmar(referencia, idTransaccion);
-            log.info("Webhook Wompi: pago {} transaccion {} -> {}", referencia, idTransaccion, r.estado());
+            ConfirmacionPago.Resultado r;
+            if (referencia.isBlank() && automatico.esEnlaceRecurrente(enlaceId)) {
+                // cargo mensual del cobro automatico: no lleva referencia nuestra, se reconoce por el enlace
+                r = automatico.confirmarCargo(enlaceId, idTransaccion);
+                log.info("Webhook Wompi: cobro automatico {} transaccion {} -> {}", enlaceId, idTransaccion, r.estado());
+            } else {
+                r = confirmacion.confirmar(referencia, idTransaccion);
+                log.info("Webhook Wompi: pago {} transaccion {} -> {}", referencia, idTransaccion, r.estado());
+            }
             if (r.estado() == ConfirmacionPago.Estado.RECHAZADO) {
-                // cobros recurrentes: Wompi no documenta que trae; se registra para adaptarlo
+                // Wompi no documenta el aviso de los cargos recurrentes; se registra si no se reconoce
                 log.info("Webhook Wompi [diagnostico] cuerpo: {}", resumen(cuerpo));
             }
         } finally {

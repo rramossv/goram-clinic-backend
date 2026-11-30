@@ -29,6 +29,7 @@ public class SuscripcionService {
     private final UsuarioRepository usuarioRepository;
     private final PacienteRepository pacienteRepository;
     private final AccesoSuscripcion acceso;
+    private final CobroAutomatico cobroAutomatico;
 
     // El cambio aplica de inmediato; el nuevo precio se cobra en la proxima
     // renovacion. Bajar de plan exige que lo que ya existe quepa en el nuevo.
@@ -62,6 +63,8 @@ public class SuscripcionService {
                     + " pacientes activos y tiene " + pacientes + ".");
         }
 
+        // el cobro automatico seguiria cobrando el monto anterior: se desactiva y se vuelve a activar
+        cobroAutomatico.quitar(suscripcion);
         suscripcion.setPlan(nuevo);
         // un precio pactado era para el plan anterior; el nuevo cobra su precio
         suscripcion.getTenant().setPrecioEspecial(null);

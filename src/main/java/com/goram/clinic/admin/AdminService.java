@@ -7,6 +7,7 @@ import com.goram.clinic.pago.Pago;
 import com.goram.clinic.pago.PagoRepository;
 import com.goram.clinic.referido.BilleteraService;
 import com.goram.clinic.suscripcion.AccesoSuscripcion;
+import com.goram.clinic.suscripcion.CobroAutomatico;
 import com.goram.clinic.suscripcion.CobroSuscripcion;
 import com.goram.clinic.suscripcion.EstadoSuscripcion;
 import com.goram.clinic.suscripcion.Suscripcion;
@@ -45,6 +46,7 @@ public class AdminService {
     private final AccesoSuscripcion acceso;
     private final BilleteraService billetera;
     private final EntityManager em;
+    private final CobroAutomatico cobroAutomatico;
 
     public record Resumen(long clinicas, long activas, long porCobrar, long suspendidas, BigDecimal ingresoMensual,
                           long nuevasEsteMes, BigDecimal cobradoEsteMes) {
@@ -57,7 +59,9 @@ public class AdminService {
                           String codigoReferido, BigDecimal premioReferido, BigDecimal saldoBilletera,
                           long invitadas, long invitadasPagadas, String invitadaPor,
                           // precioMensual ya es el que paga; precioPlan el de lista
-                          boolean precioEspecial, BigDecimal precioPlan) {
+                          boolean precioEspecial, BigDecimal precioPlan,
+                          // con tarjeta afiliada al cobro automatico de Wompi
+                          boolean cobroAutomatico) {
     }
 
     public record PagoAdmin(UUID id, BigDecimal monto, String metodo, String estado, String referencia, Instant creadoEn) {
@@ -106,7 +110,8 @@ public class AdminService {
                             t.getCodigoReferido(), t.getPremioReferido(), saldos.getOrDefault(t.getId(), BigDecimal.ZERO),
                             invitadas.getOrDefault(t.getId(), 0L), pagadas.getOrDefault(t.getId(), 0L),
                             t.getReferidoPor() == null ? null : nombres.get(t.getReferidoPor()),
-                            t.getPrecioEspecial() != null, s == null ? null : s.getPlan().getPrecioMensual());
+                            t.getPrecioEspecial() != null, s == null ? null : s.getPlan().getPrecioMensual(),
+                            s != null && s.getRecurrenteAfiliadoEn() != null);
                 })
                 .sorted(Comparator.comparing(Clinica::registradaEn).reversed())
                 .toList();
@@ -180,6 +185,11 @@ public class AdminService {
     @Transactional
     public Clinica cambiarPrecioEspecial(UUID tenantId, BigDecimal monto) {
         Tenant t = tenantRepository.findById(tenantId).orElseThrow(() -> new NotFoundException("Clínica no encontrada"));
+        // su cobro automatico cobraria el monto anterior: se desactiva y la clinica lo vuelve a activar
+        suscripcionRepository.findByTenantId(tenantId).ifPresent(s -> {
+            cobroAutomatico.quitar(s);
+            suscripcionRepository.save(s);
+        });
         t.setPrecioEspecial(monto == null ? null : monto.setScale(2, java.math.RoundingMode.HALF_UP));
         tenantRepository.save(t);
         return buscar(tenantId);

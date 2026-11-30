@@ -55,6 +55,22 @@ public class Suscripcion {
     @Column(name = "proxima_fecha_cobro", nullable = false)
     private Instant proximaFechaCobro;
 
+    // cobro automatico (enlace recurrente de Wompi propio de esta clinica)
+    @Column(name = "recurrente_id")
+    private String recurrenteId;
+
+    @Column(name = "recurrente_url")
+    private String recurrenteUrl;
+
+    @Column(name = "recurrente_monto")
+    private java.math.BigDecimal recurrenteMonto;
+
+    @Column(name = "recurrente_dia")
+    private Integer recurrenteDia;
+
+    @Column(name = "recurrente_afiliado_en")
+    private Instant recurrenteAfiliadoEn;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     @Builder.Default
     private Instant creadoEn = Instant.now();

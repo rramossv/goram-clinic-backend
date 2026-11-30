@@ -77,10 +77,26 @@ class SuscripcionRenovacionServiceTest {
     void setUp() {
         lenient().when(billetera.saldo(any())).thenReturn(BigDecimal.ZERO);
         lenient().when(wompi.configurado()).thenReturn(false);
-        service = new SuscripcionRenovacionService(suscripcionRepository,
-                new CobroSuscripcion(pagoRepository, procesadorPago, billetera, wompi),
-                new AccesoSuscripcion(suscripcionRepository, pagoRepository),
-                usuarioRepository, emailSender);
+        CobroSuscripcion cobro = new CobroSuscripcion(pagoRepository, procesadorPago, billetera, wompi);
+        AccesoSuscripcion acceso = new AccesoSuscripcion(suscripcionRepository, pagoRepository);
+        service = new SuscripcionRenovacionService(suscripcionRepository, cobro, acceso, usuarioRepository, emailSender,
+                new CobroAutomatico(suscripcionRepository, pagoRepository, wompi, cobro, acceso));
+    }
+
+    @Test
+    void conCobroAutomaticoAfiliadoSeEsperaAWompiAntesDePedirElPago() {
+        Suscripcion suscripcion = suscripcionActiva(EstadoTenant.ACTIVO);
+        suscripcion.setRecurrenteId("rec-1");
+        suscripcion.setRecurrenteAfiliadoEn(Instant.now().minus(20, ChronoUnit.DAYS));
+        when(suscripcionRepository.findByEstadoAndProximaFechaCobroLessThanEqual(eq(EstadoSuscripcion.ACTIVA), any()))
+                .thenReturn(List.of(suscripcion));
+
+        service.renovarActivasVencidas();
+
+        // vencio ayer: Wompi cobra ese dia, no se crea cobro ni se marca pendiente
+        org.assertj.core.api.Assertions.assertThat(suscripcion.getEstado()).isEqualTo(EstadoSuscripcion.ACTIVA);
+        org.mockito.Mockito.verifyNoInteractions(procesadorPago);
+        org.mockito.Mockito.verify(pagoRepository, org.mockito.Mockito.never()).save(any());
     }
 
     @Test

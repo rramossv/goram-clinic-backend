@@ -29,12 +29,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class SuscripcionRenovacionService {
 
     private static final int DIAS_CICLO_FACTURACION = 30;
+    static final int DIAS_ESPERA_COBRO_AUTOMATICO = 2;
 
     private final SuscripcionRepository suscripcionRepository;
     private final CobroSuscripcion cobro;
     private final AccesoSuscripcion acceso;
     private final UsuarioRepository usuarioRepository;
     private final EmailSender emailSender;
+    private final CobroAutomatico cobroAutomatico;
 
     @Value("${frontend.url:http://localhost:5173}")
     private String urlFrontend;
@@ -67,6 +69,11 @@ public class SuscripcionRenovacionService {
                 .findByEstadoAndProximaFechaCobroLessThanEqual(EstadoSuscripcion.ACTIVA, ahora);
 
         for (Suscripcion suscripcion : vencidas) {
+            // con cobro automatico Wompi cobra ese dia: se le da tiempo antes de pedir el pago a mano
+            if (cobroAutomatico.afiliado(suscripcion)
+                    && suscripcion.getProximaFechaCobro().isAfter(ahora.minus(DIAS_ESPERA_COBRO_AUTOMATICO, ChronoUnit.DAYS))) {
+                continue;
+            }
             CobroSuscripcion.Resultado resultado = cobro.cobrar(suscripcion,
                     "Renovacion GoRam Clinic - " + suscripcion.getPlan().getNombre());
 

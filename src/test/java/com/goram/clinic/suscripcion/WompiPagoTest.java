@@ -38,6 +38,7 @@ import org.springframework.test.web.servlet.MockMvc;
         "pagos.simulados=false", "wompi.app-id=app-de-prueba", "wompi.api-secret=secreto-de-prueba",
         "superadmin.email=dueno@wompi-test.sv", "superadmin.password=ClaveLarga12345"})
 @AutoConfigureMockMvc
+@org.junit.jupiter.api.TestInstance(org.junit.jupiter.api.TestInstance.Lifecycle.PER_CLASS)
 class WompiPagoTest {
 
     private static final String SECRETO = "secreto-de-prueba";
@@ -68,6 +69,17 @@ class WompiPagoTest {
                 jdbcTemplate.update("DELETE FROM suscripciones WHERE tenant_id = ?", id);
                 jdbcTemplate.update("DELETE FROM tenants WHERE id = ?", id);
             }
+            tenants.clear();
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
+    // el super admin se crea una vez al arrancar: se borra al final de todas las pruebas
+    @org.junit.jupiter.api.AfterAll
+    void borrarDueno() {
+        TenantContext.set(null, true);
+        try {
             jdbcTemplate.update("DELETE FROM usuarios WHERE email = 'dueno@wompi-test.sv'");
         } finally {
             TenantContext.clear();
@@ -161,6 +173,79 @@ class WompiPagoTest {
         json(post("/api/v1/suscripciones/cambiar-plan").header("Authorization", "Bearer " + ana)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"planCodigo\":\"CONSULTORIO_PRO\"}"));
         assertThat(actual(ana).get("precioMensual").decimalValue()).isEqualByComparingTo("40.00");
+    }
+
+    private int webhookRecurrente(String enlaceId, String idTransaccion) throws Exception {
+        String cuerpo = """
+                {"IdCuenta":"x","Monto":30.0,"IdTransaccion":"%s","ResultadoTransaccion":"ExitosaAprobada","EsProductiva":true,
+                 "EnlacePago":{"Id":"%s","IdentificadorEnlaceComercio":null,"NombreProducto":"GoRam Clinic"}}""".formatted(idTransaccion, enlaceId);
+        return mockMvc.perform(post("/api/v1/pagos/wompi/webhook").contentType(MediaType.APPLICATION_JSON).content(cuerpo)
+                        .header("wompi_hash", firma(cuerpo)))
+                .andReturn().getResponse().getStatus();
+    }
+
+    private JsonNode cobroAutomatico(String token) throws Exception {
+        return json(get("/api/v1/suscripciones/cobro-automatico").header("Authorization", "Bearer " + token));
+    }
+
+    @Test
+    void cobroAutomaticoRenuevaCadaMesSoloConCargosVerificados() throws Exception {
+        doReturn(new WompiCliente.Enlace("55", "https://lk.wompi.sv/primero")).when(wompi).crearEnlace(any(), any(), any(), any(), any());
+        doReturn(new WompiCliente.Enlace("rec-1", "https://s.wompi.sv/rec1")).when(wompi)
+                .crearRecurrente(any(), any(), org.mockito.ArgumentMatchers.anyInt(), any());
+        String caro = registrar("Clinica Caro Wompi", "06142000000993", "caro@wompi-test.sv");
+
+        // sin estar al dia no se activa
+        mockMvc.perform(post("/api/v1/suscripciones/cobro-automatico").header("Authorization", "Bearer " + caro))
+                .andExpect(status().isConflict());
+
+        // primer mes pagado con enlace normal
+        String pagoId = pagar(caro).get("id").asText();
+        doReturn(new WompiCliente.Transaccion("tx-c1", true, true, new BigDecimal("30.00"))).when(wompi).consultar("tx-c1");
+        assertThat(webhook(pagoId, "tx-c1", null)).isEqualTo(200);
+        java.time.Instant vence = java.time.Instant.parse(actual(caro).get("proximaFechaCobro").asText());
+
+        // se activa: enlace propio por su mensualidad y su dia de cobro
+        JsonNode activo = json(post("/api/v1/suscripciones/cobro-automatico").header("Authorization", "Bearer " + caro));
+        assertThat(activo.get("activo").asBoolean()).isTrue();
+        assertThat(activo.get("afiliado").asBoolean()).isFalse();
+        assertThat(activo.get("url").asText()).isEqualTo("https://s.wompi.sv/rec1");
+        assertThat(activo.get("monto").decimalValue()).isEqualByComparingTo("30.00");
+        int dia = Math.min(vence.atZone(java.time.ZoneId.of("America/El_Salvador")).getDayOfMonth(), 28);
+        assertThat(activo.get("dia").asInt()).isEqualTo(dia);
+        org.mockito.Mockito.verify(wompi).crearRecurrente(any(), eq(new BigDecimal("30.00")), eq(dia), any());
+
+        // la clinica se afilia en Wompi
+        doReturn(1).when(wompi).suscritosRecurrente("rec-1");
+        assertThat(cobroAutomatico(caro).get("afiliado").asBoolean()).isTrue();
+
+        // cargo de otro monto: no renueva
+        doReturn(new WompiCliente.Transaccion("rtx-0", true, true, new BigDecimal("1.00"))).when(wompi).consultar("rtx-0");
+        assertThat(webhookRecurrente("rec-1", "rtx-0")).isEqualTo(200);
+        assertThat(actual(caro).get("proximaFechaCobro").asText()).isEqualTo(vence.toString());
+
+        // cargo mensual verificado: un mes de calendario mas desde su fecha
+        doReturn(new WompiCliente.Transaccion("rtx-1", true, true, new BigDecimal("30.00"))).when(wompi).consultar("rtx-1");
+        assertThat(webhookRecurrente("rec-1", "rtx-1")).isEqualTo(200);
+        java.time.Instant esperado = vence.atZone(java.time.ZoneId.of("America/El_Salvador")).plusMonths(1).toInstant();
+        assertThat(java.time.Instant.parse(actual(caro).get("proximaFechaCobro").asText())).isEqualTo(esperado);
+
+        // Wompi reintenta el aviso: no se renueva dos veces
+        assertThat(webhookRecurrente("rec-1", "rtx-1")).isEqualTo(200);
+        assertThat(java.time.Instant.parse(actual(caro).get("proximaFechaCobro").asText())).isEqualTo(esperado);
+
+        // cambiar de plan desactiva el enlace (cobraria el monto anterior)
+        doReturn(false).when(wompi).desactivarRecurrente("rec-1");
+        json(post("/api/v1/suscripciones/cambiar-plan").header("Authorization", "Bearer " + caro)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"planCodigo\":\"CONSULTORIO_PRO\"}"));
+        org.mockito.Mockito.verify(wompi).desactivarRecurrente("rec-1");
+        JsonNode despues = cobroAutomatico(caro);
+        assertThat(despues.get("activo").asBoolean()).isFalse();
+        assertThat(despues.get("mensualidad").decimalValue()).isEqualByComparingTo("40.00");
+
+        // y un cargo tardio del enlace viejo ya no se reconoce
+        assertThat(webhookRecurrente("rec-1", "rtx-2")).isEqualTo(200);
+        assertThat(java.time.Instant.parse(actual(caro).get("proximaFechaCobro").asText())).isEqualTo(esperado);
     }
 
     @Test

@@ -105,6 +105,49 @@ public class WompiCliente {
         return new Enlace(r.path("idEnlace").asText(), r.path("urlEnlace").asText());
     }
 
+    /**
+     * Enlace de cargo recurrente (docs.wompi.sv, EnlacePagoRecurrente): Wompi
+     * cobra el monto cada mes el diaDePago a quien se afilie al enlace.
+     */
+    public Enlace crearRecurrente(String nombre, BigDecimal monto, int diaDePago, String descripcion) {
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("diaDePago", diaDePago);
+        cuerpo.put("nombre", nombre);
+        cuerpo.put("idAplicativo", appId);
+        cuerpo.put("monto", monto);
+        cuerpo.put("descripcionProducto", descripcion);
+        JsonNode r = api.post().uri("/EnlacePagoRecurrente")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(cuerpo)
+                .retrieve()
+                .body(JsonNode.class);
+        if (r == null || r.path("idEnlace").asText().isBlank() || r.path("urlEnlace").asText().isBlank()) {
+            throw new IllegalStateException("Wompi no devolvió el enlace de cobro automático");
+        }
+        return new Enlace(r.path("idEnlace").asText(), r.path("urlEnlace").asText());
+    }
+
+    /** Desactiva el enlace recurrente: Wompi deja de cobrarlo. Devuelve estaActivo tras la llamada. */
+    public boolean desactivarRecurrente(String id) {
+        JsonNode r = api.post().uri("/EnlacePagoRecurrente/{id}", id)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of())
+                .retrieve()
+                .body(JsonNode.class);
+        return r != null && r.path("estaActivo").asBoolean(false);
+    }
+
+    /** Cuantas tarjetas estan afiliadas al enlace recurrente. */
+    public int suscritosRecurrente(String id) {
+        JsonNode r = api.get().uri("/EnlacePagoRecurrente/{id}/suscripciones", id)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token())
+                .retrieve()
+                .body(JsonNode.class);
+        return r != null && r.isArray() ? r.size() : 0;
+    }
+
     /** La verdad sobre una transaccion, preguntada directo a Wompi. */
     public Transaccion consultar(String idTransaccion) {
         JsonNode r = api.get().uri("/TransaccionCompra/{id}", idTransaccion)

@@ -5,6 +5,7 @@ import com.goram.clinic.security.JwtPrincipal;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SuscripcionController {
 
     private final SuscripcionService suscripcionService;
+    private final CobroAutomatico cobroAutomatico;
 
     @GetMapping("/actual")
     public SuscripcionResponse actual() {
@@ -32,5 +34,20 @@ public class SuscripcionController {
     @PostMapping("/pagar")
     public PagoResponse pagar() {
         return suscripcionService.pagar();
+    }
+
+    @GetMapping("/cobro-automatico")
+    public CobroAutomatico.Estado cobroAutomatico() {
+        return cobroAutomatico.estado();
+    }
+
+    @PostMapping("/cobro-automatico")
+    public CobroAutomatico.Estado activarCobroAutomatico(@AuthenticationPrincipal JwtPrincipal principal) {
+        return cobroAutomatico.activar(principal.rol());
+    }
+
+    @DeleteMapping("/cobro-automatico")
+    public CobroAutomatico.Estado desactivarCobroAutomatico(@AuthenticationPrincipal JwtPrincipal principal) {
+        return cobroAutomatico.desactivar(principal.rol());
     }
 }
