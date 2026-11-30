@@ -75,6 +75,9 @@ public class CobroAutomatico {
             throw new ConflictException("La suscripción está cancelada");
         }
         BigDecimal monto = CobroSuscripcion.precio(s);
+        if (monto.signum() <= 0) {
+            throw new ConflictException("Su mensualidad es de $0: no necesita tarjeta.");
+        }
         int dia = diaDeCobro(s);
         if (s.getRecurrenteId() != null) {
             if (monto.compareTo(s.getRecurrenteMonto()) == 0 && dia == s.getRecurrenteDia()) {
@@ -242,7 +245,7 @@ public class CobroAutomatico {
 
     private Estado estadoDe(Suscripcion s) {
         boolean activo = s.getRecurrenteId() != null;
-        return new Estado(wompi.configurado(), activo, s.getRecurrenteAfiliadoEn() != null,
+        return new Estado(wompi.configurado() && CobroSuscripcion.precio(s).signum() > 0, activo, s.getRecurrenteAfiliadoEn() != null,
                 activo ? s.getRecurrenteUrl() : null, s.getRecurrenteMonto(),
                 activo ? s.getRecurrenteDia() : diaDeCobro(s), CobroSuscripcion.precio(s));
     }
