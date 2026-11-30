@@ -19,9 +19,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Cobro automatico mensual con el enlace recurrente de Wompi. Cada clinica
- * tiene su propio enlace, por su monto y su dia de cobro: la clinica se
- * afilia en Wompi con su tarjeta y Wompi le cobra cada mes. Cada cargo que
+ * Cobro automatico mensual con el enlace recurrente de Wompi: es la forma
+ * normal de pagar. Cada clinica tiene su propio enlace, por su monto y su dia
+ * de cobro; pone su tarjeta una vez en Wompi y Wompi le cobra cada mes hasta
+ * que lo cancele. Mientras no entre el primer cobro, la clinica sigue
+ * bloqueada como cualquier clinica sin pagar. Cada cargo que
  * Wompi avisa se confirma preguntandole a Wompi (aprobado, real, monto
  * exacto, no usado antes) antes de renovar el mes.
  *
@@ -69,8 +71,8 @@ public class CobroAutomatico {
             throw new ConflictException("El cobro automático no está disponible por ahora.");
         }
         Suscripcion s = actual();
-        if (s.getEstado() != EstadoSuscripcion.ACTIVA) {
-            throw new ConflictException("Primero pague la mensualidad pendiente; después active el cobro automático.");
+        if (s.getEstado() == EstadoSuscripcion.CANCELADA) {
+            throw new ConflictException("La suscripción está cancelada");
         }
         BigDecimal monto = CobroSuscripcion.precio(s);
         int dia = diaDeCobro(s);
@@ -227,8 +229,15 @@ public class CobroAutomatico {
         return new ConfirmacionPago.Resultado(ConfirmacionPago.Estado.CONFIRMADO, null);
     }
 
+    /**
+     * Al dia: el dia en que vence lo ya pagado. Sin pagar (recien registrada,
+     * vencida o suspendida): hoy, para que el primer cobro sea lo antes posible.
+     */
     static int diaDeCobro(Suscripcion s) {
-        return Math.min(s.getProximaFechaCobro().atZone(ZONA).getDayOfMonth(), DIA_MAXIMO);
+        Instant ahora = Instant.now();
+        boolean alDia = s.getEstado() == EstadoSuscripcion.ACTIVA && s.getProximaFechaCobro().isAfter(ahora);
+        Instant base = alDia ? s.getProximaFechaCobro() : ahora;
+        return Math.min(base.atZone(ZONA).getDayOfMonth(), DIA_MAXIMO);
     }
 
     private Estado estadoDe(Suscripcion s) {

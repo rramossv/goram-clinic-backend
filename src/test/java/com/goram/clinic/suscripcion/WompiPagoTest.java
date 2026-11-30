@@ -189,15 +189,39 @@ class WompiPagoTest {
     }
 
     @Test
+    void clinicaNuevaPoneSuTarjetaUnaVezYElPrimerCargoLaActiva() throws Exception {
+        doReturn(new WompiCliente.Enlace("rec-d", "https://s.wompi.sv/recd")).when(wompi)
+                .crearRecurrente(any(), any(), org.mockito.ArgumentMatchers.anyInt(), any());
+        String dani = registrar("Consultorio Dani Wompi", "06142000000994", "dani@wompi-test.sv");
+        assertThat(actual(dani).get("requierePago").asBoolean()).isTrue();
+
+        // recien registrada, sin pagar: el dia de cobro es hoy
+        JsonNode activo = json(post("/api/v1/suscripciones/cobro-automatico").header("Authorization", "Bearer " + dani));
+        int hoy = Math.min(java.time.LocalDate.now(java.time.ZoneId.of("America/El_Salvador")).getDayOfMonth(), 28);
+        assertThat(activo.get("dia").asInt()).isEqualTo(hoy);
+        assertThat(activo.get("url").asText()).isEqualTo("https://s.wompi.sv/recd");
+
+        // afiliada pero sin cobro todavia: sigue bloqueada
+        doReturn(1).when(wompi).suscritosRecurrente("rec-d");
+        assertThat(cobroAutomatico(dani).get("afiliado").asBoolean()).isTrue();
+        assertThat(actual(dani).get("requierePago").asBoolean()).isTrue();
+
+        // primer cargo verificado: activa por un mes
+        doReturn(new WompiCliente.Transaccion("rtx-d1", true, true, new BigDecimal("30.00"))).when(wompi).consultar("rtx-d1");
+        assertThat(webhookRecurrente("rec-d", "rtx-d1")).isEqualTo(200);
+        JsonNode despues = actual(dani);
+        assertThat(despues.get("requierePago").asBoolean()).isFalse();
+        assertThat(despues.get("estado").asText()).isEqualTo("ACTIVA");
+        assertThat(java.time.Instant.parse(despues.get("proximaFechaCobro").asText()))
+                .isAfter(java.time.Instant.now().plus(27, java.time.temporal.ChronoUnit.DAYS));
+    }
+
+    @Test
     void cobroAutomaticoRenuevaCadaMesSoloConCargosVerificados() throws Exception {
         doReturn(new WompiCliente.Enlace("55", "https://lk.wompi.sv/primero")).when(wompi).crearEnlace(any(), any(), any(), any(), any());
         doReturn(new WompiCliente.Enlace("rec-1", "https://s.wompi.sv/rec1")).when(wompi)
                 .crearRecurrente(any(), any(), org.mockito.ArgumentMatchers.anyInt(), any());
         String caro = registrar("Clinica Caro Wompi", "06142000000993", "caro@wompi-test.sv");
-
-        // sin estar al dia no se activa
-        mockMvc.perform(post("/api/v1/suscripciones/cobro-automatico").header("Authorization", "Bearer " + caro))
-                .andExpect(status().isConflict());
 
         // primer mes pagado con enlace normal
         String pagoId = pagar(caro).get("id").asText();
