@@ -22,8 +22,7 @@ class AsistenteServiceTest {
     {
         when(planes.findByActivoTrueOrderByPrecioMensualAsc()).thenReturn(List.of(
                 Plan.builder().codigo("CONSULTORIO").nombre("Consultorio").precioMensual(new BigDecimal("30.00")).limiteDoctores(1).limiteUsuarios(2).build(),
-                Plan.builder().codigo("CONSULTORIO_PRO").nombre("Consultorio Pro").precioMensual(new BigDecimal("40.00")).limiteDoctores(1).limiteUsuarios(2).incluyeFacturacionElectronica(true).build(),
-                Plan.builder().codigo("CLINICA").nombre("Clínica").precioMensual(new BigDecimal("50.00")).limiteDoctores(5).limiteUsuarios(10).incluyeFacturacionElectronica(true).build()));
+                Plan.builder().codigo("CLINICA").nombre("Clínica").precioMensual(new BigDecimal("50.00")).limiteDoctores(5).limiteUsuarios(10).build()));
     }
 
     private Respuesta preguntar(String... textos) {
@@ -45,7 +44,7 @@ class AsistenteServiceTest {
     @Test
     void recomiendaPlanSegunLaPractica() {
         assertThat(preguntar("¿Cuál plan me conviene?").respuesta())
-                .contains("Consultorio ($30 al mes)").contains("Consultorio Pro ($40)").contains("Clínica ($50)");
+                .contains("Consultorio ($30 al mes)").contains("Clínica ($50)").doesNotContain("DTE");
     }
 
     @Test
@@ -84,7 +83,7 @@ class AsistenteServiceTest {
     @Test
     void elPromptDeClaudeLlevaPreciosRealesYProhibeInventar() {
         String prompt = ConocimientoAsistente.promptSistema(planes.findByActivoTrueOrderByPrecioMensualAsc());
-        assertThat(prompt).contains("Consultorio Pro: $40 al mes").contains("no lo invente").contains("Nunca diga que ya transmite a Hacienda")
+        assertThat(prompt).contains("Clínica: $50 al mes").contains("no lo invente").contains("Nunca diga que transmite a Hacienda")
                 .contains(ConocimientoAsistente.CONTACTO).doesNotContain("CORREO_SOPORTE");
     }
 }

@@ -82,7 +82,7 @@ public final class ConocimientoAsistente {
                     Ese saldo se descuenta solo de su siguiente mensualidad: si tiene $10 y su plan cuesta $30, a su tarjeta se cobran $20. El saldo no se retira en efectivo.""",
                     null, List.of("¿Puedo cambiar de plan después?", "Enséñeme a usarlo")),
             new Tema("precios", List.of("cuanto", "cuesta", "precio", "precios", "plan", "planes", "costo", "pagar", "mensual", "tarifa", "valor", "cobran"),
-                    "", "planes", List.of("¿Cuál plan me conviene?", "¿Qué incluye la facturación electrónica?", "Enséñeme a usarlo")),
+                    "", "planes", List.of("¿Cuál plan me conviene?", "¿Cómo hago una factura?", "Enséñeme a usarlo")),
             new Tema("plan-conviene", List.of("conviene", "recomienda", "cual plan", "elegir", "escoger", "atiendo solo", "varios medicos", "varios doctores"),
                     "", "planes", List.of("¿Cuánto cuesta?", "¿Puedo cambiar de plan después?")),
             new Tema("cambiar-plan", List.of("cambiar de plan", "cambiar plan", "subir de plan", "bajar de plan", "mejorar plan"),
@@ -137,8 +137,7 @@ public final class ConocimientoAsistente {
             new Tema("facturacion", List.of("factura", "facturas", "facturacion", "dte", "hacienda", "electronica", "iva", "credito fiscal", "ccf"),
                     """
                     En Facturación toque "Nueva factura", elija el paciente y los servicios de su catálogo; el IVA del 13 % se calcula sobre el subtotal. \
-                    Por ahora el sistema emite facturas internas. La facturación electrónica DTE ante Hacienda se activará en los planes que la incluyen \
-                    cuando termine la integración con un proveedor autorizado; le avisaremos.""",
+                    Son facturas internas de control para su consultorio: GoRam Clinic no emite facturación electrónica DTE ante Hacienda.""",
                     "facturacion", List.of("¿Cuánto cuesta?", "¿Cuál plan me conviene?")),
             new Tema("varios-medicos", List.of("varios medicos", "medicos", "doctores", "asistente", "recepcionista", "secretaria", "personal", "usuarios", "equipo"),
                     """
@@ -184,8 +183,7 @@ public final class ConocimientoAsistente {
     public static String describirPlanes(List<Plan> planes) {
         return planes.stream().map(p -> "- " + p.getNombre() + ": " + precio(p) + " al mes"
                         + (p.getLimiteDoctores() == null ? ", médicos sin límite" : p.getLimiteDoctores() == 1 ? ", 1 médico" : ", hasta " + p.getLimiteDoctores() + " médicos")
-                        + (p.getLimiteUsuarios() == null ? ", usuarios sin límite" : ", " + p.getLimiteUsuarios() + " usuarios")
-                        + (p.isIncluyeFacturacionElectronica() ? ", con facturación electrónica DTE cuando se active la integración" : ", factura interna (sin DTE)"))
+                        + (p.getLimiteUsuarios() == null ? ", usuarios sin límite" : ", " + p.getLimiteUsuarios() + " usuarios"))
                 .collect(Collectors.joining("\n"));
     }
 
@@ -202,13 +200,10 @@ public final class ConocimientoAsistente {
             return "Depende de si atiende solo o con más médicos. ¿Atiende solo en su consultorio o con otros médicos?";
         }
         Plan menor = planes.get(0);
-        String conDte = planes.stream().filter(Plan::isIncluyeFacturacionElectronica)
-                .filter(p -> p.getLimiteDoctores() != null && p.getLimiteDoctores() == 1).findFirst()
-                .map(p -> " Si va a necesitar facturación electrónica DTE, el " + p.getNombre() + " (" + precio(p) + ").").orElse("");
         String clinica = planes.stream().filter(p -> p.getLimiteDoctores() == null || p.getLimiteDoctores() > 1).findFirst()
                 .map(p -> " Si son varios médicos, el " + p.getNombre() + " (" + precio(p) + ")"
                         + (p.getLimiteDoctores() == null ? "" : ", hasta " + p.getLimiteDoctores() + " médicos") + ".").orElse("");
-        return "Si atiende solo en su consultorio, el " + menor.getNombre() + " (" + precio(menor) + " al mes) le basta." + conDte + clinica;
+        return "Si atiende solo en su consultorio, el " + menor.getNombre() + " (" + precio(menor) + " al mes) le basta." + clinica;
     }
 
     /** Instrucciones del motor Claude: tono, limites y los hechos verificables. */
@@ -226,7 +221,7 @@ public final class ConocimientoAsistente {
                 - En español, tratando de "usted", con calidez y seriedad de clínica. Respuestas cortas: dos a cuatro oraciones, o pasos numerados breves.
                 - Diga dónde tocar con los nombres reales del menú: Hoja del día, Agenda, Pacientes, Consultas, Farmacias, Facturación, Reportes, Personal, Suscripción, Configuración y Mi perfil.
                 - Responda solo con los hechos de abajo. Si no sabe algo o es una falla, no lo invente: pida que escriban a CORREO_SOPORTE contando qué pasó y en qué pantalla.
-                - La facturación electrónica DTE todavía no está activa: hoy el sistema emite facturas internas. Nunca diga que ya transmite a Hacienda.
+                - GoRam Clinic no ofrece facturación electrónica DTE: el sistema emite facturas internas. Nunca diga que transmite a Hacienda ni que el DTE viene en camino.
                 - Si la conversación se desvía del uso del sistema, redirija con amabilidad. No dé consejos médicos ni diagnósticos.
                 - Sin títulos ni tablas: texto plano, con listas simples si hace falta.
 

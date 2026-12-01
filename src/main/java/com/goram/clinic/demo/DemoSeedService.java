@@ -68,7 +68,7 @@ public class DemoSeedService {
         }
         RegistroClinicaResponse registro = registroClinicaService.registrar(new RegistroClinicaRequest(
                 "Consultorio Dra. Demo", "0000-000000-000-1", null, "Servicios médicos",
-                "Dra. Andrea Demo", EMAIL, password, "CONSULTORIO_PRO", TipoPractica.INDIVIDUAL, true, null));
+                "Dra. Andrea Demo", EMAIL, password, "CONSULTORIO", TipoPractica.INDIVIDUAL, true, null));
 
         Tenant tenant = tenantRepository.findById(registro.tenantId()).orElseThrow();
         tenant.setTelefono("2222-3333");
