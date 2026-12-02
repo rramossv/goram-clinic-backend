@@ -46,6 +46,12 @@ spring:
           starttls:
             enable: true
 
+# Envio de correos por la API de Brevo (gratis hasta 300/dia). Tiene
+# prioridad sobre Gmail SMTP, que DigitalOcean bloquea. Ver SmtpEmailSender.
+brevo:
+  api-key: ${BREVO_API_KEY:}
+  remitente: ${BREVO_REMITENTE:}
+
 jwt:
   secret: ${JWT_SECRET:goram-clinic-dev-secret-please-change-in-production-32bytes-min}
   # el navegador la renueva cada 15 min mientras el sistema esta abierto

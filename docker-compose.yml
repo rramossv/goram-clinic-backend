@@ -40,6 +40,8 @@ services:
       # Vacios = recordatorios/recuperacion de contrasena en modo simulado.
       GMAIL_USERNAME: ${GMAIL_USERNAME:-}
       GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
+      # Brevo tiene prioridad sobre Gmail (DigitalOcean bloquea SMTP)
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8081}
     ports:
       - "0.0.0.0:8080:8080"
