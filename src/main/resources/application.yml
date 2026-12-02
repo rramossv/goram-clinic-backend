@@ -51,6 +51,8 @@ spring:
 brevo:
   api-key: ${BREVO_API_KEY:}
   remitente: ${BREVO_REMITENTE:}
+  # las respuestas a los correos automaticos llegan aqui (Cloudflare lo reenvia al Gmail)
+  responder-a: ${BREVO_RESPONDER_A:soporte@goramsv.com}
 
 jwt:
   secret: ${JWT_SECRET:goram-clinic-dev-secret-please-change-in-production-32bytes-min}

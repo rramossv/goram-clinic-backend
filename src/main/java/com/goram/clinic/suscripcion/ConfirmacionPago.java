@@ -93,7 +93,7 @@ public class ConfirmacionPago {
         }
         if (t.monto() == null || t.monto().compareTo(pago.getMonto()) != 0) {
             log.error("Monto distinto en transaccion {}: Wompi {} vs pago {} ({})", idTransaccion, t.monto(), pago.getMonto(), pagoId);
-            return new Resultado(Estado.RECHAZADO, "El monto pagado no coincide. Escríbanos a goramclinic.app@gmail.com.");
+            return new Resultado(Estado.RECHAZADO, "El monto pagado no coincide. Escríbanos a soporte@goramsv.com.");
         }
 
         Suscripcion s = pago.getSuscripcion();

@@ -33,6 +33,7 @@ public class SmtpEmailSender implements EmailSender {
     private final String brevoClave;
     private final String remitente;
     private final String nombreRemitente;
+    private final String responderA;
     private final RestClient brevo;
 
     public SmtpEmailSender(JavaMailSender javaMailSender,
@@ -40,12 +41,14 @@ public class SmtpEmailSender implements EmailSender {
                            @Value("${brevo.api-key:}") String brevoClave,
                            @Value("${brevo.remitente:}") String brevoRemitente,
                            @Value("${brevo.url:https://api.brevo.com}") String brevoUrl,
+                           @Value("${brevo.responder-a:}") String responderA,
                            @Value("${recordatorios.nombre-remitente:GoRam Clinic}") String nombreRemitente) {
         this.javaMailSender = javaMailSender;
         this.gmail = gmail == null ? "" : gmail.trim();
         this.brevoClave = brevoClave == null ? "" : brevoClave.trim();
         this.remitente = brevoRemitente != null && !brevoRemitente.isBlank() ? brevoRemitente.trim() : this.gmail;
         this.nombreRemitente = nombreRemitente;
+        this.responderA = responderA == null ? "" : responderA.trim();
         this.brevo = RestClient.builder()
                 .baseUrl(brevoUrl)
                 .requestFactory(new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()))
@@ -72,6 +75,8 @@ public class SmtpEmailSender implements EmailSender {
                     .accept(MediaType.APPLICATION_JSON)
                     .body(Map.of(
                             "sender", Map.of("name", nombreRemitente, "email", remitente),
+                            // si el paciente o el doctor responde, le llega a soporte
+                            "replyTo", Map.of("name", nombreRemitente, "email", responderA.isEmpty() ? remitente : responderA),
                             "to", List.of(Map.of("email", destinatario)),
                             "subject", asunto,
                             "htmlContent", cuerpoHtml))

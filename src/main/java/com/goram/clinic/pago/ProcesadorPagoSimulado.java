@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 public class ProcesadorPagoSimulado implements ProcesadorPago {
 
     static final String SIN_PASARELA = "El pago con tarjeta en línea se habilita en los próximos días. "
-            + "Escríbanos a goramclinic.app@gmail.com y activamos su cuenta hoy mismo.";
+            + "Escríbanos a soporte@goramsv.com y activamos su cuenta hoy mismo.";
 
     private final boolean aprobar;
 

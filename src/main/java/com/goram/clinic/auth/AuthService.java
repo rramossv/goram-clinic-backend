@@ -58,7 +58,7 @@ public class AuthService {
         // Suspension manual de GoRam (no la falta de pago: esa deja entrar para
         // pagar y la bloquea AccesoSuscripcion). No revoca JWTs ya emitidos.
         if (usuario.getTenant() != null && usuario.getTenant().getEstado() == EstadoTenant.SUSPENDIDO) {
-            throw new UnauthorizedException("Esta clínica está suspendida. Escríbanos a goramclinic.app@gmail.com");
+            throw new UnauthorizedException("Esta clínica está suspendida. Escríbanos a soporte@goramsv.com");
         }
 
         AuthUsuario authUsuario = new AuthUsuario(usuario);

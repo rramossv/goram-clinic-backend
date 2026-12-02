@@ -23,7 +23,7 @@ public final class ConocimientoAsistente {
     }
 
     /** Correo de soporte humano: lo que el asistente no sepa, lo resuelve una persona. */
-    public static final String CONTACTO = "goramclinic.app@gmail.com";
+    public static final String CONTACTO = "soporte@goramsv.com";
 
     public static final List<String> SUGERENCIAS_INICIALES = List.of(
             "Enséñeme a usarlo",
