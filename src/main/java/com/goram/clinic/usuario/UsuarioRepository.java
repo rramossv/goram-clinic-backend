@@ -17,4 +17,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     Optional<Usuario> findByPasswordResetToken(String passwordResetToken);
 
     java.util.List<Usuario> findByTenant_IdAndRolAndActivoTrue(UUID tenantId, Rol rol);
+
+    java.util.List<Usuario> findByTenant_IdAndActivoTrueOrderByNombreAsc(UUID tenantId);
 }

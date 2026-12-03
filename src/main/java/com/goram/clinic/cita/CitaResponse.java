@@ -16,7 +16,15 @@ public record CitaResponse(
         boolean recordatorioEnviado,
         Instant llegadaEn,
         Instant atencionInicioEn,
-        Instant creadoEn) {
+        Instant creadoEn,
+        // V31: agenda en linea y confirmacion del paciente
+        String origen,
+        String pacienteTelefono,
+        String pacienteEmail,
+        String tokenPaciente,
+        Instant confirmacionEnviadaEn,
+        Instant confirmadaPorPacienteEn,
+        Instant canceladaPorPacienteEn) {
 
     public static CitaResponse from(Cita cita) {
         return new CitaResponse(
@@ -32,6 +40,13 @@ public record CitaResponse(
                 cita.getRecordatorioEnviadoEn() != null,
                 cita.getLlegadaEn(),
                 cita.getAtencionInicioEn(),
-                cita.getCreadoEn());
+                cita.getCreadoEn(),
+                cita.getOrigen(),
+                cita.getPaciente().getTelefono(),
+                cita.getPaciente().getEmail(),
+                cita.getTokenPaciente(),
+                cita.getConfirmacionEnviadaEn(),
+                cita.getConfirmadaPorPacienteEn(),
+                cita.getCanceladaPorPacienteEn());
     }
 }

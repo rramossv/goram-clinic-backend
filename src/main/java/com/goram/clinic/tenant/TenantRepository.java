@@ -15,4 +15,8 @@ public interface TenantRepository extends JpaRepository<Tenant, UUID> {
     Optional<Tenant> findByCodigoReferido(String codigoReferido);
 
     boolean existsByCodigoReferido(String codigoReferido);
+
+    Optional<Tenant> findByAgendaSlug(String agendaSlug);
+
+    boolean existsByAgendaSlugAndIdNot(String agendaSlug, UUID id);
 }

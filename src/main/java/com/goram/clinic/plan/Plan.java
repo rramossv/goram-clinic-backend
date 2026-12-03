@@ -41,6 +41,11 @@ public class Plan {
     @Builder.Default
     private boolean incluyeFacturacionElectronica = false;
 
+    // V31: los pacientes se agendan solos desde un enlace publico
+    @Column(name = "incluye_agenda_en_linea", nullable = false)
+    @Builder.Default
+    private boolean incluyeAgendaEnLinea = false;
+
     @Column(name = "limite_usuarios")
     private Integer limiteUsuarios;
 

@@ -32,4 +32,24 @@ public interface CitaRepository extends JpaRepository<Cita, UUID> {
             + "AND c.estado IN ('PROGRAMADA', 'CONFIRMADA') "
             + "AND c.fechaHora BETWEEN :ahora AND :limite")
     List<Cita> findPendientesDeRecordatorio(Instant ahora, Instant limite);
+
+    // V31: enlace secreto del paciente
+    @Query("SELECT c FROM Cita c JOIN FETCH c.paciente JOIN FETCH c.doctor JOIN FETCH c.tenant WHERE c.tokenPaciente = :token")
+    java.util.Optional<Cita> findByTokenPaciente(String token);
+
+    // Citas del dia que aun no recibieron el correo de confirmacion, solo de
+    // clinicas cuyo plan incluye la agenda en linea (corre como sistema).
+    @Query("SELECT c FROM Cita c JOIN FETCH c.paciente p JOIN FETCH c.doctor JOIN FETCH c.tenant t "
+            + "WHERE c.estado = com.goram.clinic.cita.EstadoCita.PROGRAMADA AND c.confirmacionEnviadaEn IS NULL "
+            + "AND c.fechaHora > :desde AND c.fechaHora < :hasta AND p.email IS NOT NULL AND p.email <> '' "
+            + "AND EXISTS (SELECT s FROM Suscripcion s WHERE s.tenant = t AND s.plan.incluyeAgendaEnLinea = true) "
+            + "ORDER BY c.fechaHora")
+    List<Cita> findParaConfirmar(Instant desde, Instant hasta);
+
+    // freno al abuso: citas en linea aun pendientes de la misma persona
+    @Query(value = "SELECT count(*) FROM citas c JOIN pacientes p ON p.id = c.paciente_id "
+            + "WHERE c.origen = 'EN_LINEA' AND c.estado IN ('PROGRAMADA', 'CONFIRMADA') AND c.fecha_hora > now() "
+            + "AND (lower(p.email) = lower(:email) OR regexp_replace(coalesce(p.telefono, ''), '[^0-9]', '', 'g') = :digitos)",
+            nativeQuery = true)
+    long contarEnLineaPendientes(String email, String digitos);
 }

@@ -78,6 +78,19 @@ public class Tenant {
     @Column(name = "precio_especial")
     private BigDecimal precioEspecial;
 
+    // V31: agenda en linea (planes Clinica y Clinica Plus). El slug arma el
+    // enlace publico clinic.goramsv.com/agendar/{slug}.
+    @Column(name = "agenda_slug", unique = true)
+    private String agendaSlug;
+
+    @Column(name = "agenda_activa", nullable = false)
+    @Builder.Default
+    private boolean agendaActiva = false;
+
+    @Column(name = "agenda_duracion_minutos", nullable = false)
+    @Builder.Default
+    private short agendaDuracionMinutos = 30;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     @Builder.Default
     private Instant creadoEn = Instant.now();

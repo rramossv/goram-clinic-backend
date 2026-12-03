@@ -11,7 +11,8 @@ public record PlanResponse(
         boolean incluyeFacturacionElectronica,
         Integer limiteUsuarios,
         Integer limitePacientes,
-        Integer limiteDoctores) {
+        Integer limiteDoctores,
+        boolean incluyeAgendaEnLinea) {
 
     public static PlanResponse from(Plan plan) {
         return new PlanResponse(
@@ -22,6 +23,7 @@ public record PlanResponse(
                 plan.isIncluyeFacturacionElectronica(),
                 plan.getLimiteUsuarios(),
                 plan.getLimitePacientes(),
-                plan.getLimiteDoctores());
+                plan.getLimiteDoctores(),
+                plan.isIncluyeAgendaEnLinea());
     }
 }

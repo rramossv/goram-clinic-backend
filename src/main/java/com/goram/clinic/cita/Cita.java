@@ -31,6 +31,16 @@ import lombok.Setter;
 @Builder
 public class Cita {
 
+    public static final String ORIGEN_CLINICA = "CLINICA";
+    public static final String ORIGEN_EN_LINEA = "EN_LINEA";
+    private static final java.security.SecureRandom AZAR = new java.security.SecureRandom();
+
+    public static String nuevoToken() {
+        byte[] bytes = new byte[24];
+        AZAR.nextBytes(bytes);
+        return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -72,6 +82,25 @@ public class Cita {
 
     @Column(name = "recordatorio_enviado_en")
     private Instant recordatorioEnviadoEn;
+
+    // V31: CLINICA (la agendo el personal) o EN_LINEA (el paciente, desde el enlace publico)
+    @Column(nullable = false, updatable = false)
+    @Builder.Default
+    private String origen = ORIGEN_CLINICA;
+
+    // Enlace secreto del paciente: /cita/{token} para confirmar o cancelar sin cuenta.
+    @Column(name = "token_paciente", nullable = false, unique = true, updatable = false)
+    @Builder.Default
+    private String tokenPaciente = nuevoToken();
+
+    @Column(name = "confirmacion_enviada_en")
+    private Instant confirmacionEnviadaEn;
+
+    @Column(name = "confirmada_por_paciente_en")
+    private Instant confirmadaPorPacienteEn;
+
+    @Column(name = "cancelada_por_paciente_en")
+    private Instant canceladaPorPacienteEn;
 
     @Column(name = "creado_en", nullable = false, updatable = false)
     @Builder.Default

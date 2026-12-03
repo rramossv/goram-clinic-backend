@@ -91,6 +91,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/planes").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/publico/recetas/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/publico/invitacion/*").permitAll()
+                        // agenda en linea: el paciente se agenda y confirma sin cuenta
+                        .requestMatchers(HttpMethod.GET, "/api/v1/publico/agenda/*", "/api/v1/publico/agenda/*/disponibilidad").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/publico/agenda/*/citas").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/publico/citas/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/publico/citas/*/confirmar", "/api/v1/publico/citas/*/cancelar").permitAll()
                         // firmado con el API Secret de Wompi (WompiController)
                         .requestMatchers(HttpMethod.POST, "/api/v1/pagos/wompi/webhook").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()

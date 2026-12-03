@@ -29,6 +29,9 @@ public class RecordatorioCitaService {
     private final CitaRepository citaRepository;
     private final EmailSender emailSender;
 
+    @org.springframework.beans.factory.annotation.Value("${frontend.url:http://localhost:5173}")
+    private String frontendUrl;
+
     // Corre desde el job cruzando todos los tenants (bypass de RLS ya fijado
     // por el caller, igual que SuscripcionRenovacionJob). Recorre todas las
     // citas pendientes de recordatorio, no solo una.
@@ -80,8 +83,10 @@ public class RecordatorioCitaService {
         String cuerpo = """
                 <p>Hola %s,</p>
                 <p>Le recordamos su cita en <strong>%s</strong> el <strong>%s</strong> con %s.</p>
-                <p>Si necesitas reprogramar o cancelar, contacta directamente a la clinica.</p>
-                """.formatted(cita.getPaciente().getNombre(), nombreClinica, fecha, cita.getDoctor().getNombre());
+                <p><a href="%s">Confirmar o cancelar mi cita</a></p>
+                <p>Si necesita reprogramar, comuníquese directamente con la clínica.</p>
+                """.formatted(cita.getPaciente().getNombre(), nombreClinica, fecha, cita.getDoctor().getNombre(),
+                frontendUrl + "/cita/" + cita.getTokenPaciente());
 
         emailSender.enviar(email, asunto, cuerpo);
     }
