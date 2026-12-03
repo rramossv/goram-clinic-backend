@@ -9,8 +9,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.goram.clinic.tenancy.TenantContext;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.MOCK,
         properties = {"superadmin.email=dueno@goram-test.sv", "superadmin.password=ClaveLarga12345"})
 @AutoConfigureMockMvc
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AdminTest {
 
     @Autowired
@@ -46,6 +49,17 @@ class AdminTest {
                 jdbcTemplate.update("DELETE FROM suscripciones WHERE tenant_id = ?", tenantId);
                 jdbcTemplate.update("DELETE FROM tenants WHERE id = ?", tenantId);
             }
+            tenantId = null;
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
+    // el dueño se crea una sola vez al arrancar: se borra al final de todas las pruebas
+    @AfterAll
+    void borrarDueno() {
+        TenantContext.set(null, true);
+        try {
             jdbcTemplate.update("DELETE FROM usuarios WHERE email = 'dueno@goram-test.sv'");
         } finally {
             TenantContext.clear();
@@ -99,5 +113,42 @@ class AdminTest {
         assertThat(token("admin@admin-test.sv", "password123")).isNull();
 
         mockMvc.perform(get("/api/v1/admin/resumen").header("Authorization", "Bearer " + dueno)).andExpect(status().isOk());
+    }
+
+    // Los gastos de operar GoRam: los anuales se reparten en 12 y la ganancia
+    // del mes es lo que entra menos lo que se gasta. Solo el dueño los ve.
+    @Test
+    void losGastosRestanDelIngresoYLosAnualesSeRepartenEnDoceMeses() throws Exception {
+        String dueno = token("dueno@goram-test.sv", "ClaveLarga12345");
+        JsonNode antes = resumen(dueno);
+
+        JsonNode anual = objectMapper.readTree(mockMvc.perform(post("/api/v1/admin/gastos").header("Authorization", "Bearer " + dueno)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"concepto\":\"Prueba anual\",\"monto\":120,\"frecuencia\":\"ANUAL\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        assertThat(anual.get("alMes").decimalValue()).isEqualByComparingTo("10.00");
+
+        JsonNode despues = resumen(dueno);
+        assertThat(despues.get("gastoMensual").decimalValue())
+                .isEqualByComparingTo(antes.get("gastoMensual").decimalValue().add(new java.math.BigDecimal("10.00")));
+        assertThat(despues.get("gananciaMensual").decimalValue())
+                .isEqualByComparingTo(despues.get("ingresoMensual").decimalValue().subtract(despues.get("gastoMensual").decimalValue()));
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/admin/gastos/" + anual.get("id").asText())
+                .header("Authorization", "Bearer " + dueno)).andExpect(status().isNoContent());
+        assertThat(resumen(dueno).get("gastoMensual").decimalValue()).isEqualByComparingTo(antes.get("gastoMensual").decimalValue());
+
+        // una clinica no puede ver los gastos de GoRam
+        String registro = mockMvc.perform(post("/api/v1/clinicas/registro").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"nombreClinica":"Clinica Gastos Test","nit":"06142000000778","nombreAdmin":"Dra. Gastos",
+                         "emailAdmin":"admin@gastos-test.sv","password":"password123","planCodigo":"CONSULTORIO"}"""))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        tenantId = UUID.fromString(objectMapper.readTree(registro).get("tenantId").asText());
+        mockMvc.perform(get("/api/v1/admin/gastos").header("Authorization", "Bearer " + token("admin@gastos-test.sv", "password123")))
+                .andExpect(status().is4xxClientError());
+    }
+
+    private JsonNode resumen(String dueno) throws Exception {
+        return objectMapper.readTree(mockMvc.perform(get("/api/v1/admin/resumen").header("Authorization", "Bearer " + dueno))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
     }
 }

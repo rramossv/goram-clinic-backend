@@ -1,6 +1,7 @@
 package com.goram.clinic.admin;
 
 import com.goram.clinic.common.BadRequestException;
+import com.goram.clinic.demo.DemoSeedService;
 import com.goram.clinic.common.NotFoundException;
 import com.goram.clinic.pago.EstadoPago;
 import com.goram.clinic.pago.Pago;
@@ -47,9 +48,17 @@ public class AdminService {
     private final BilleteraService billetera;
     private final EntityManager em;
     private final CobroAutomatico cobroAutomatico;
+    private final GastoService gastoService;
 
+    /** Sin la cuenta de demostracion: no es una clinica real. */
     public record Resumen(long clinicas, long activas, long porCobrar, long suspendidas, BigDecimal ingresoMensual,
-                          long nuevasEsteMes, BigDecimal cobradoEsteMes) {
+                          long nuevasEsteMes, BigDecimal cobradoEsteMes,
+                          // gastos de operar GoRam al mes (los anuales /12) y lo que queda
+                          BigDecimal gastoMensual, BigDecimal gananciaMensual) {
+    }
+
+    private static boolean esDemo(Clinica c) {
+        return DemoSeedService.EMAIL.equalsIgnoreCase(c.adminEmail());
     }
 
     public record Clinica(UUID id, String nombre, String nit, String tipoPractica, String estadoClinica, Instant registradaEn,
@@ -119,13 +128,18 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public Resumen resumen() {
-        List<Clinica> todas = clinicas();
-        Instant inicioMes = LocalDate.now().withDayOfMonth(1).atStartOfDay(com.goram.clinic.agenda.DisponibilidadService.ZONA).toInstant();
+        List<Clinica> todas = clinicas().stream().filter(c -> !esDemo(c)).toList();
+        Instant inicioMes = LocalDate.now(com.goram.clinic.agenda.DisponibilidadService.ZONA).withDayOfMonth(1)
+                .atStartOfDay(com.goram.clinic.agenda.DisponibilidadService.ZONA).toInstant();
         BigDecimal ingreso = todas.stream()
                 .filter(c -> "ACTIVA".equals(c.estadoSuscripcion()) && "ACTIVO".equals(c.estadoClinica()) && c.precioMensual() != null)
                 .map(Clinica::precioMensual).reduce(BigDecimal.ZERO, BigDecimal::add);
-        Object cobrado = em.createNativeQuery("select coalesce(sum(monto), 0) from pagos where estado = 'EXITOSO' and creado_en >= :desde")
-                .setParameter("desde", inicioMes).getSingleResult();
+        Object cobrado = em.createNativeQuery("""
+                        select coalesce(sum(p.monto), 0) from pagos p
+                        where p.estado = 'EXITOSO' and p.creado_en >= :desde
+                          and not exists (select 1 from usuarios u where u.tenant_id = p.tenant_id and lower(u.email) = lower(:demo))""")
+                .setParameter("desde", inicioMes).setParameter("demo", DemoSeedService.EMAIL).getSingleResult();
+        BigDecimal gasto = gastoService.totalMensual();
         return new Resumen(
                 todas.size(),
                 todas.stream().filter(c -> !c.requierePago() && "ACTIVO".equals(c.estadoClinica())).count(),
@@ -133,7 +147,9 @@ public class AdminService {
                 todas.stream().filter(c -> "SUSPENDIDA".equals(c.estadoSuscripcion()) || "SUSPENDIDO".equals(c.estadoClinica())).count(),
                 ingreso,
                 todas.stream().filter(c -> c.registradaEn().isAfter(inicioMes)).count(),
-                new BigDecimal(cobrado.toString()));
+                new BigDecimal(cobrado.toString()),
+                gasto,
+                ingreso.subtract(gasto));
     }
 
     @Transactional(readOnly = true)

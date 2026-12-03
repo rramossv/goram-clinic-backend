@@ -13,12 +13,17 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.constraints.NotBlank;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 // Solo el dueño de GoRam (SUPER_ADMIN).
@@ -28,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminController {
 
     private final AdminService adminService;
+    private final GastoService gastoService;
 
     public record PagoManual(@Min(1) @Max(12) int meses, @Size(max = 200) String referencia) {
     }
@@ -82,6 +88,37 @@ public class AdminController {
     public AdminService.Clinica precioEspecial(@PathVariable UUID id, @Valid @RequestBody PrecioEspecial precio, @AuthenticationPrincipal JwtPrincipal p) {
         exigirSuperAdmin(p);
         return adminService.cambiarPrecioEspecial(id, precio.monto());
+    }
+
+    public record GastoPedido(@NotBlank @Size(max = 120) String concepto,
+                              @NotNull @DecimalMin("0") @DecimalMax("100000") BigDecimal monto,
+                              @NotNull GastoService.Frecuencia frecuencia) {
+    }
+
+    @GetMapping("/gastos")
+    public List<GastoService.Gasto> gastos(@AuthenticationPrincipal JwtPrincipal p) {
+        exigirSuperAdmin(p);
+        return gastoService.listar();
+    }
+
+    @PostMapping("/gastos")
+    @ResponseStatus(HttpStatus.CREATED)
+    public GastoService.Gasto crearGasto(@Valid @RequestBody GastoPedido g, @AuthenticationPrincipal JwtPrincipal p) {
+        exigirSuperAdmin(p);
+        return gastoService.crear(g.concepto(), g.monto(), g.frecuencia());
+    }
+
+    @PutMapping("/gastos/{id}")
+    public GastoService.Gasto actualizarGasto(@PathVariable UUID id, @Valid @RequestBody GastoPedido g, @AuthenticationPrincipal JwtPrincipal p) {
+        exigirSuperAdmin(p);
+        return gastoService.actualizar(id, g.concepto(), g.monto(), g.frecuencia());
+    }
+
+    @DeleteMapping("/gastos/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void borrarGasto(@PathVariable UUID id, @AuthenticationPrincipal JwtPrincipal p) {
+        exigirSuperAdmin(p);
+        gastoService.borrar(id);
     }
 
     @PostMapping("/clinicas/{id}/estado")
