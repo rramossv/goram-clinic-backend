@@ -33,7 +33,7 @@ class ConsultaClinicaTest {
     private final ConsultaRepository consultas = mock(ConsultaRepository.class);
     private final CitaRepository citas = mock(CitaRepository.class);
     private final TenantRepository tenants = mock(TenantRepository.class);
-    private final ConsultaService service = new ConsultaService(consultas, citas, tenants);
+    private final ConsultaService service = new ConsultaService(consultas, citas, tenants, mock(NotaAclaratoriaRepository.class), mock(com.goram.clinic.usuario.UsuarioRepository.class));
 
     @BeforeEach
     void setUp() {
@@ -62,7 +62,7 @@ class ConsultaClinicaTest {
         return new ConsultaRequest(citaId, "  Dolor de garganta  ", "   ", "Faringe hiperémica",
                 (short) 128, (short) 82, (short) 88, (short) 18, new BigDecimal("38.2"), (short) 97,
                 new BigDecimal("64.5"), new BigDecimal("158"), null,
-                dx, null, rx, null, "Abundantes líquidos", LocalDate.of(2026, 11, 2));
+                dx, null, rx, null, "Abundantes líquidos", LocalDate.of(2026, 11, 2), null);
     }
 
     @Test

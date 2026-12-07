@@ -19,5 +19,7 @@ public record RegistroClinicaRequest(
         // del enlace de invitacion de otra clinica (programa de referidos)
         @Size(max = 12) String codigoReferido,
         // opcional: si falta, El Salvador (comportamiento previo)
-        Pais pais) {
+        Pais pais,
+        // opcional: solo Mexico tiene varias; si falta o no es del pais, la del pais
+        @Size(max = 40) String zonaHoraria) {
 }

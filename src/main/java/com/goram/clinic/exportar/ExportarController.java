@@ -37,7 +37,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ExportarController {
 
-    private static final ZoneId ZONA = ZoneId.of("America/El_Salvador");
+    // fechas en la hora de la clinica que descarga (una peticion por hilo)
+    private static final ThreadLocal<ZoneId> ZONA = ThreadLocal.withInitial(() -> ZoneId.of("America/El_Salvador"));
     private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final JdbcTemplate jdbc;
@@ -48,6 +49,9 @@ public class ExportarController {
         if (!"ADMIN_CLINICA".equals(principal.rol())) {
             throw new ForbiddenException("Solo el administrador de la clínica puede descargar toda la información");
         }
+        String zona = jdbc.queryForObject("SELECT zona_horaria FROM tenants WHERE id = ?", String.class,
+                com.goram.clinic.tenancy.TenantContext.getTenantId());
+        ZONA.set(com.goram.clinic.tenant.Pais.zona(zona));
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(bytes, StandardCharsets.UTF_8)) {
             hoja(zip, "pacientes.csv", List.of("Nombre", "Documento", "Fecha de nacimiento", "Sexo", "Tipo de sangre", "Teléfono", "Correo",
@@ -58,7 +62,8 @@ public class ExportarController {
                     "Receta", "Indicaciones", "Próximo control", "Código de verificación"), consultas());
             hoja(zip, "facturas.csv", List.of("Fecha", "Número interno", "Paciente", "Tipo", "Detalle", "Subtotal", "IVA", "Total", "Estado"), facturas());
         }
-        String nombre = "goram-clinic-" + LocalDate.now(ZONA) + ".zip";
+        String nombre = "goram-clinic-" + LocalDate.now(ZONA.get()) + ".zip";
+        ZONA.remove();
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/zip"))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(nombre).build().toString())
@@ -162,9 +167,9 @@ public class ExportarController {
 
     private static Object nulo(Object o) {
         if (o == null) return "";
-        if (o instanceof java.sql.Timestamp ts) return ts.toInstant().atZone(ZONA).format(FECHA_HORA);
-        if (o instanceof OffsetDateTime odt) return odt.atZoneSameInstant(ZONA).format(FECHA_HORA);
-        if (o instanceof java.time.Instant i) return i.atZone(ZONA).format(FECHA_HORA);
+        if (o instanceof java.sql.Timestamp ts) return ts.toInstant().atZone(ZONA.get()).format(FECHA_HORA);
+        if (o instanceof OffsetDateTime odt) return odt.atZoneSameInstant(ZONA.get()).format(FECHA_HORA);
+        if (o instanceof java.time.Instant i) return i.atZone(ZONA.get()).format(FECHA_HORA);
         return o;
     }
 

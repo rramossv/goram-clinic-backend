@@ -97,6 +97,15 @@ public class Tenant {
     @Builder.Default
     private Pais pais = Pais.SV;
 
+    // V33: hora local de la clinica (horarios, agenda en linea, correos)
+    @Column(name = "zona_horaria", nullable = false)
+    @Builder.Default
+    private String zonaHoraria = Pais.SV.zonaPorDefecto();
+
+    public java.time.ZoneId zona() {
+        return Pais.zona(zonaHoraria);
+    }
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     @Builder.Default
     private Instant creadoEn = Instant.now();

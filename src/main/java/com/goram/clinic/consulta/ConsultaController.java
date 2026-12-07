@@ -62,6 +62,22 @@ public class ConsultaController {
         return consultaService.listarPorPaciente(pacienteId);
     }
 
+    @PostMapping("/{id}/firmar")
+    public ConsultaResponse firmar(@PathVariable UUID id, @AuthenticationPrincipal JwtPrincipal principal) {
+        ConsultaService.exigirAccesoClinico(principal.rol());
+        return consultaService.firmar(id, principal.usuarioId());
+    }
+
+    public record AclaracionRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 5000) String texto) {
+    }
+
+    @PostMapping("/{id}/aclaraciones")
+    public ConsultaResponse aclarar(@PathVariable UUID id, @Valid @RequestBody AclaracionRequest request,
+                                    @AuthenticationPrincipal JwtPrincipal principal) {
+        ConsultaService.exigirAccesoClinico(principal.rol());
+        return consultaService.aclarar(id, principal.usuarioId(), request.texto());
+    }
+
     @GetMapping("/medicamentos-frecuentes")
     public List<RecetaItem> medicamentosFrecuentes(@AuthenticationPrincipal JwtPrincipal principal) {
         ConsultaService.exigirAccesoClinico(principal.rol());

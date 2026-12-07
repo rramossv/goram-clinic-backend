@@ -69,6 +69,13 @@ public class Usuario {
     @Column(length = 20)
     private String jvpm;
 
+    // V34: Mexico pide en la receta la institucion que expidio el titulo
+    @Column(name = "institucion_titulo")
+    private String institucionTitulo;
+
+    @Column(name = "cedula_especialidad")
+    private String cedulaEspecialidad;
+
     @Column(name = "firma_imagen", columnDefinition = "TEXT")
     private String firmaImagen;
 

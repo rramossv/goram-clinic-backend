@@ -24,6 +24,7 @@ import java.text.Normalizer;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -99,7 +100,7 @@ public class AgendaEnLineaService {
     }
 
     public record AgendaPublica(String clinica, String logo, String telefono, String direccion,
-                                int duracionMinutos, List<MedicoAgenda> medicos, String pais) {
+                                int duracionMinutos, List<MedicoAgenda> medicos, String pais, String zonaHoraria) {
     }
 
     public record DiaDisponible(LocalDate fecha, List<Instant> horas) {
@@ -115,7 +116,7 @@ public class AgendaEnLineaService {
 
     public record CitaDelPaciente(String paciente, String clinica, String logo, String direccion, String telefonoClinica,
                                   String doctor, Instant fechaHora, int duracionMinutos, String estado,
-                                  boolean puedeResponder, Instant confirmadaEn) {
+                                  boolean puedeResponder, Instant confirmadaEn, String zonaHoraria) {
     }
 
     // ------------------------------------------------------------ contextos
@@ -250,7 +251,7 @@ public class AgendaEnLineaService {
         return comoClinica(tenantId, () -> {
             Tenant t = tenantRepository.findById(tenantId).orElseThrow(AgendaEnLineaService::noDisponible);
             return new AgendaPublica(t.getNombre(), t.getLogoImagen(), t.getTelefono(), t.getDireccion(),
-                    t.getAgendaDuracionMinutos(), medicos(tenantId, true), t.getPais().name());
+                    t.getAgendaDuracionMinutos(), medicos(tenantId, true), t.getPais().name(), t.getZonaHoraria());
         });
     }
 
@@ -259,7 +260,7 @@ public class AgendaEnLineaService {
         return comoClinica(tenantId, () -> {
             Tenant t = tenantRepository.findById(tenantId).orElseThrow(AgendaEnLineaService::noDisponible);
             Usuario medico = medicoPublico(tenantId, doctorId);
-            return calcular(medico.getId(), t.getAgendaDuracionMinutos(), desde, dias, Instant.now());
+            return calcular(medico.getId(), t.getAgendaDuracionMinutos(), desde, dias, Instant.now(), t.zona());
         });
     }
 
@@ -271,7 +272,11 @@ public class AgendaEnLineaService {
 
     /** Horas libres: las del horario de atencion, sin citas, sin bloqueos y con al menos una hora de anticipacion. */
     List<DiaDisponible> calcular(UUID doctorId, int duracion, LocalDate desdePedido, int diasPedidos, Instant ahora) {
-        LocalDate hoy = ahora.atZone(DisponibilidadService.ZONA).toLocalDate();
+        return calcular(doctorId, duracion, desdePedido, diasPedidos, ahora, DisponibilidadService.ZONA);
+    }
+
+    List<DiaDisponible> calcular(UUID doctorId, int duracion, LocalDate desdePedido, int diasPedidos, Instant ahora, ZoneId zona) {
+        LocalDate hoy = ahora.atZone(zona).toLocalDate();
         LocalDate limite = hoy.plusDays(DIAS_MAXIMOS);
         LocalDate desde = desdePedido == null || desdePedido.isBefore(hoy) ? hoy : desdePedido;
         int dias = Math.max(1, Math.min(diasPedidos, 31));
@@ -283,8 +288,8 @@ public class AgendaEnLineaService {
         if (horario.isEmpty()) {
             return List.of();
         }
-        Instant inicioRango = desde.atStartOfDay(DisponibilidadService.ZONA).toInstant();
-        Instant finRango = hasta.atStartOfDay(DisponibilidadService.ZONA).toInstant();
+        Instant inicioRango = desde.atStartOfDay(zona).toInstant();
+        Instant finRango = hasta.atStartOfDay(zona).toInstant();
         List<Cita> citas = citaRepository.findByDoctorIdAndEstadoNotAndFechaHoraBetweenOrderByFechaHoraAsc(
                 doctorId, EstadoCita.CANCELADA, inicioRango.minus(6, ChronoUnit.HOURS), finRango);
         List<BloqueoAgenda> bloqueos = bloqueoRepository.cruzados(doctorId, inicioRango, finRango);
@@ -301,7 +306,7 @@ public class AgendaEnLineaService {
                 for (LocalTime t = franja.getHoraInicio();
                      !t.plusMinutes(duracion).isAfter(franja.getHoraFin()) && !t.plusMinutes(duracion).isBefore(t);
                      t = t.plusMinutes(duracion)) {
-                    ZonedDateTime inicioLocal = dia.atTime(t).atZone(DisponibilidadService.ZONA);
+                    ZonedDateTime inicioLocal = dia.atTime(t).atZone(zona);
                     Instant inicio = inicioLocal.toInstant();
                     Instant fin = inicio.plus(duracion, ChronoUnit.MINUTES);
                     if (inicio.isBefore(minimo) || cruza(inicio, fin, citas, bloqueos)) {
@@ -354,8 +359,8 @@ public class AgendaEnLineaService {
             Tenant t = tenantRepository.findById(tenantId).orElseThrow(AgendaEnLineaService::noDisponible);
             Usuario medico = medicoPublico(tenantId, pedido.doctorId());
             int duracion = t.getAgendaDuracionMinutos();
-            LocalDate dia = pedido.fechaHora().atZone(DisponibilidadService.ZONA).toLocalDate();
-            boolean libre = calcular(medico.getId(), duracion, dia, 1, Instant.now()).stream()
+            LocalDate dia = pedido.fechaHora().atZone(t.zona()).toLocalDate();
+            boolean libre = calcular(medico.getId(), duracion, dia, 1, Instant.now(), t.zona()).stream()
                     .anyMatch(d -> d.horas().contains(pedido.fechaHora()));
             if (!libre) {
                 throw new ConflictException("Esa hora acaba de ocuparse. Elija otra, por favor.");
@@ -388,7 +393,7 @@ public class AgendaEnLineaService {
                     .origen(Cita.ORIGEN_EN_LINEA)
                     .build();
             // agendada para hoy: el correo de agendada ya trae el boton de confirmar
-            LocalDate hoy = LocalDate.now(DisponibilidadService.ZONA);
+            LocalDate hoy = LocalDate.now(t.zona());
             if (dia.equals(hoy)) {
                 nueva.setConfirmacionEnviadaEn(Instant.now());
             }
@@ -409,10 +414,10 @@ public class AgendaEnLineaService {
         Tenant t = cita.getTenant();
         Paciente p = cita.getPaciente();
         Usuario medico = cita.getDoctor();
-        String cuando = CorreoCita.dia(cita.getFechaHora()) + ", " + CorreoCita.hora(cita.getFechaHora());
+        String cuando = CorreoCita.dia(cita.getFechaHora(), cita.getTenant().zona()) + ", " + CorreoCita.hora(cita.getFechaHora(), cita.getTenant().zona());
         try {
-            String filas = CorreoCita.fila("Fecha", CorreoCita.dia(cita.getFechaHora()))
-                    + CorreoCita.fila("Hora", CorreoCita.hora(cita.getFechaHora()))
+            String filas = CorreoCita.fila("Fecha", CorreoCita.dia(cita.getFechaHora(), cita.getTenant().zona()))
+                    + CorreoCita.fila("Hora", CorreoCita.hora(cita.getFechaHora(), cita.getTenant().zona()))
                     + CorreoCita.fila("Con", medico.getNombre())
                     + CorreoCita.fila("Dirección", t.getDireccion())
                     + CorreoCita.fila("Teléfono", t.getTelefono());
@@ -486,7 +491,7 @@ public class AgendaEnLineaService {
         Tenant t = c.getTenant();
         return new CitaDelPaciente(primerNombre(c.getPaciente().getNombre()), t.getNombre(), t.getLogoImagen(), t.getDireccion(),
                 t.getTelefono(), c.getDoctor().getNombre(), c.getFechaHora(), c.getDuracionMinutos(), c.getEstado().name(),
-                puedeResponder(c, Instant.now()), c.getConfirmadaPorPacienteEn());
+                puedeResponder(c, Instant.now()), c.getConfirmadaPorPacienteEn(), t.getZonaHoraria());
     }
 
     private static NotFoundException citaNoEncontrada() {
@@ -512,7 +517,7 @@ public class AgendaEnLineaService {
         });
         avisarEquipo(cita.getTenant().getId(), cita.getDoctor().getId(), new PushService.Mensaje(
                 cita.getPaciente().getNombre() + " confirmó su cita",
-                CorreoCita.dia(cita.getFechaHora()) + ", " + CorreoCita.hora(cita.getFechaHora()),
+                CorreoCita.dia(cita.getFechaHora(), cita.getTenant().zona()) + ", " + CorreoCita.hora(cita.getFechaHora(), cita.getTenant().zona()),
                 "/agenda", "confirmada-" + cita.getId()));
         return comoSistema(() -> vista(citaRepository.findByTokenPaciente(token).orElseThrow(AgendaEnLineaService::citaNoEncontrada)));
     }
@@ -529,7 +534,7 @@ public class AgendaEnLineaService {
         });
         avisarEquipo(cita.getTenant().getId(), cita.getDoctor().getId(), new PushService.Mensaje(
                 cita.getPaciente().getNombre() + " canceló su cita",
-                "Quedó libre: " + CorreoCita.dia(cita.getFechaHora()) + ", " + CorreoCita.hora(cita.getFechaHora()),
+                "Quedó libre: " + CorreoCita.dia(cita.getFechaHora(), cita.getTenant().zona()) + ", " + CorreoCita.hora(cita.getFechaHora(), cita.getTenant().zona()),
                 "/agenda", "cancelada-" + cita.getId()));
         return comoSistema(() -> vista(citaRepository.findByTokenPaciente(token).orElseThrow(AgendaEnLineaService::citaNoEncontrada)));
     }
@@ -537,18 +542,20 @@ public class AgendaEnLineaService {
     // ------------------------------------------- confirmaciones de la manana
 
     /**
-     * Desde las 7:00 a. m. (hora de El Salvador): a cada paciente con cita hoy
+     * Desde las 7:00 a. m. (hora de cada clinica): a cada paciente con cita hoy
      * y correo registrado le llega "¿Nos confirma su cita de hoy?". Lo llama el
      * job como sistema; cada cita se marca para no escribirle dos veces.
      */
     public int enviarConfirmacionesDelDia(Instant ahora) {
-        ZonedDateTime local = ahora.atZone(DisponibilidadService.ZONA);
-        if (local.toLocalTime().isBefore(HORA_CONFIRMACIONES)) {
-            return 0;
-        }
-        Instant finDelDia = local.toLocalDate().plusDays(1).atStartOfDay(DisponibilidadService.ZONA).toInstant();
         List<Cita> citas = comoSistema(() -> {
-            List<Cita> lista = citaRepository.findParaConfirmar(ahora, finDelDia);
+            // cada clinica en su hora: desde las 7:00 de su manana, solo las citas de su "hoy"
+            List<Cita> lista = citaRepository.findParaConfirmar(ahora, ahora.plus(30, ChronoUnit.HOURS)).stream()
+                    .filter(c -> {
+                        ZonedDateTime local = ahora.atZone(c.getTenant().zona());
+                        return !local.toLocalTime().isBefore(HORA_CONFIRMACIONES)
+                                && c.getFechaHora().atZone(c.getTenant().zona()).toLocalDate().equals(local.toLocalDate());
+                    })
+                    .toList();
             lista.forEach(c -> c.setConfirmacionEnviadaEn(ahora));
             citaRepository.saveAll(lista);
             return lista;
@@ -557,7 +564,7 @@ public class AgendaEnLineaService {
         for (Cita c : citas) {
             Tenant t = c.getTenant();
             try {
-                String filas = CorreoCita.fila("Hoy a las", CorreoCita.hora(c.getFechaHora()))
+                String filas = CorreoCita.fila("Hoy a las", CorreoCita.hora(c.getFechaHora(), t.zona()))
                         + CorreoCita.fila("Con", c.getDoctor().getNombre())
                         + CorreoCita.fila("Dirección", t.getDireccion());
                 emailSender.enviar(c.getPaciente().getEmail(), "¿Nos confirma su cita de hoy? · " + t.getNombre(), CorreoCita.armar(t.getNombre(),

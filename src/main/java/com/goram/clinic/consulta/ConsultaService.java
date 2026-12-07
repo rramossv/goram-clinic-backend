@@ -31,6 +31,8 @@ public class ConsultaService {
     private final ConsultaRepository consultaRepository;
     private final CitaRepository citaRepository;
     private final TenantRepository tenantRepository;
+    private final NotaAclaratoriaRepository notaAclaratoriaRepository;
+    private final com.goram.clinic.usuario.UsuarioRepository usuarioRepository;
 
     // Las notas clinicas son datos de salud: la recepcion agenda y cobra, pero
     // no lee ni escribe expedientes (CLAUDE.md seccion 8).
@@ -44,6 +46,9 @@ public class ConsultaService {
     public ConsultaResponse actualizar(UUID id, ConsultaRequest request) {
         Consulta consulta = consultaRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Consulta no encontrada: " + id));
+        if (consulta.getFirmadaEn() != null) {
+            throw new ConflictException("Esta nota ya está firmada y no se puede modificar. Agregue una nota aclaratoria.");
+        }
         aplicar(consulta, request);
         consulta.setActualizadoEn(Instant.now());
         return ConsultaResponse.from(consultaRepository.save(consulta));
@@ -77,14 +82,66 @@ public class ConsultaService {
     @Transactional(readOnly = true)
     public ConsultaResponse obtener(UUID id) {
         return consultaRepository.findById(id)
-                .map(ConsultaResponse::from)
+                .map(this::conAclaraciones)
                 .orElseThrow(() -> new NotFoundException("Consulta no encontrada: " + id));
+    }
+
+    private ConsultaResponse conAclaraciones(Consulta c) {
+        return ConsultaResponse.from(c, notaAclaratoriaRepository.findByConsultaIdOrderByCreadaEnAsc(c.getId()).stream()
+                .map(NotaAclaratoriaResponse::from).toList());
+    }
+
+    /**
+     * Firma la nota: desde ahora no se modifica (NOM-004). Solo la firma el
+     * medico que atendio. En Mexico la nota de evolucion debe llevar
+     * diagnostico y pronostico.
+     */
+    @Transactional
+    public ConsultaResponse firmar(UUID id, UUID usuarioId) {
+        Consulta consulta = consultaRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Consulta no encontrada: " + id));
+        if (!consulta.getCita().getDoctor().getId().equals(usuarioId)) {
+            throw new com.goram.clinic.common.ForbiddenException("Solo el médico que atendió puede firmar esta nota.");
+        }
+        if (consulta.getFirmadaEn() != null) {
+            return conAclaraciones(consulta);
+        }
+        if (consulta.getTenant().getPais() == com.goram.clinic.tenant.Pais.MX) {
+            boolean conDiagnostico = !consulta.getDiagnosticos().isEmpty()
+                    || (consulta.getDiagnostico() != null && !consulta.getDiagnostico().isBlank());
+            if (!conDiagnostico || consulta.getPronostico() == null || consulta.getPronostico().isBlank()) {
+                throw new com.goram.clinic.common.BadRequestException("Para firmar, la nota debe tener diagnóstico y pronóstico.");
+            }
+        }
+        consulta.setFirmadaEn(Instant.now());
+        consulta.setFirmadaPor(usuarioId);
+        return conAclaraciones(consultaRepository.save(consulta));
+    }
+
+    /** Correccion de una nota firmada: se agrega con fecha y autor; la original no cambia. */
+    @Transactional
+    public ConsultaResponse aclarar(UUID id, UUID usuarioId, String texto) {
+        if (texto == null || texto.isBlank()) {
+            throw new com.goram.clinic.common.BadRequestException("Escriba la aclaración.");
+        }
+        Consulta consulta = consultaRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Consulta no encontrada: " + id));
+        if (consulta.getFirmadaEn() == null) {
+            throw new ConflictException("La nota aún no está firmada: puede corregirla directamente.");
+        }
+        notaAclaratoriaRepository.save(NotaAclaratoria.builder()
+                .tenant(consulta.getTenant())
+                .consultaId(consulta.getId())
+                .autor(usuarioRepository.getReferenceById(usuarioId))
+                .texto(texto.trim())
+                .build());
+        return conAclaraciones(consulta);
     }
 
     @Transactional(readOnly = true)
     public ConsultaResponse obtenerPorCita(UUID citaId) {
         return consultaRepository.findByCitaId(citaId)
-                .map(ConsultaResponse::from)
+                .map(this::conAclaraciones)
                 .orElseThrow(() -> new NotFoundException("No hay consulta registrada para la cita: " + citaId));
     }
 
@@ -98,7 +155,7 @@ public class ConsultaService {
     @Transactional(readOnly = true)
     public List<ConsultaResponse> listarPorPaciente(UUID pacienteId) {
         return consultaRepository.findByCitaPacienteIdOrderByCitaFechaHoraDesc(pacienteId).stream()
-                .map(ConsultaResponse::from)
+                .map(this::conAclaraciones)
                 .toList();
     }
 
@@ -132,6 +189,7 @@ public class ConsultaService {
 
     private void aplicar(Consulta consulta, ConsultaRequest r) {
         consulta.setMotivoConsulta(texto(r.motivoConsulta()));
+        consulta.setPronostico(texto(r.pronostico()));
         consulta.setNotas(texto(r.notas()));
         consulta.setExamenFisico(texto(r.examenFisico()));
         consulta.setPresionSistolica(r.presionSistolica());

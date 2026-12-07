@@ -16,5 +16,6 @@ public record PacienteRequest(
         String alergias,
         String antecedentes,
         @jakarta.validation.constraints.Pattern(regexp = "(O|A|B|AB)[+-]") String tipoSangre,
-        String medicamentosActuales) {
+        String medicamentosActuales,
+        @Size(max = 255) String tutorNombre) {
 }

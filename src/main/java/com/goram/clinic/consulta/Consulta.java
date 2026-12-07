@@ -107,6 +107,17 @@ public class Consulta {
     @Column(name = "proximo_control")
     private LocalDate proximoControl;
 
+    // V34: pronostico (NOM-004) y firma. Firmada, la nota ya no se altera:
+    // se corrige con notas aclaratorias.
+    @Column(columnDefinition = "TEXT")
+    private String pronostico;
+
+    @Column(name = "firmada_en")
+    private Instant firmadaEn;
+
+    @Column(name = "firmada_por")
+    private UUID firmadaPor;
+
     @Column(name = "codigo_verificacion", nullable = false, unique = true, updatable = false, length = 12)
     private String codigoVerificacion;
 

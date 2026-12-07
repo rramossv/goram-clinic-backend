@@ -53,7 +53,7 @@ public class CitaService {
         if (hayTraslape(doctor.getId(), inicio, fin, null)) {
             throw new ConflictException("El doctor ya tiene una cita programada en ese horario");
         }
-        disponibilidadService.validar(doctor.getId(), inicio, fin, Boolean.TRUE.equals(request.fueraDeHorario()));
+        disponibilidadService.validar(doctor.getId(), inicio, fin, Boolean.TRUE.equals(request.fueraDeHorario()), doctor.getTenant().zona());
 
         Cita cita = Cita.builder()
                 .tenant(tenantRepository.getReferenceById(TenantContext.getTenantId()))
@@ -90,7 +90,7 @@ public class CitaService {
         if (hayTraslape(doctor.getId(), inicio, fin, cita.getId())) {
             throw new ConflictException("El doctor ya tiene una cita programada en ese horario");
         }
-        disponibilidadService.validar(doctor.getId(), inicio, fin, Boolean.TRUE.equals(request.fueraDeHorario()));
+        disponibilidadService.validar(doctor.getId(), inicio, fin, Boolean.TRUE.equals(request.fueraDeHorario()), doctor.getTenant().zona());
 
         cita.setPaciente(paciente);
         cita.setDoctor(doctor);

@@ -41,6 +41,9 @@ public class ClinicaService {
         if (request.modoIva() != null) {
             tenant.setModoIva(request.modoIva());
         }
+        if (request.zonaHoraria() != null && tenant.getPais().admite(request.zonaHoraria())) {
+            tenant.setZonaHoraria(request.zonaHoraria());
+        }
         return ClinicaResponse.from(tenantRepository.save(tenant));
     }
 

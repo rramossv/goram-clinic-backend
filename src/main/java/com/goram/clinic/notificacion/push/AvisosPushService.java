@@ -30,8 +30,12 @@ public class AvisosPushService {
     private final CitaRepository citaRepository;
     private final PushService pushService;
 
-    private static String hora(Instant instante) {
-        return instante.atZone(DisponibilidadService.ZONA).format(HORA);
+    private static java.time.ZoneId zona(Cita cita) {
+        return cita.getTenant() == null ? DisponibilidadService.ZONA : cita.getTenant().zona();
+    }
+
+    private static String hora(Cita cita) {
+        return cita.getFechaHora().atZone(zona(cita)).format(HORA);
     }
 
     /** "En 15 min: Ana Martínez" — corre cada minuto con contexto de super admin. */
@@ -48,7 +52,7 @@ public class AvisosPushService {
             }
             String motivo = cita.getMotivo() != null ? cita.getMotivo() : "Consulta";
             String titulo = (faltan <= 1 ? "Ahora: " : "En " + faltan + " min: ") + cita.getPaciente().getNombre();
-            String cuerpo = hora(cita.getFechaHora()) + " · " + motivo
+            String cuerpo = hora(cita) + " · " + motivo
                     + (cita.getEstado() == EstadoCita.EN_ESPERA ? " · ya está en sala de espera" : "");
             pushService.enviarAUsuario(doctor.getId(), new PushService.Mensaje(titulo, cuerpo, "/atencion/" + cita.getId(), "cita-" + cita.getId()));
             cita.setAvisoPushEnviadoEn(ahora);
@@ -57,12 +61,19 @@ public class AvisosPushService {
         return enviados;
     }
 
-    /** Resumen de la manana: cuantas citas hay y con quien empieza el dia. */
+    /**
+     * Resumen de la manana: cuantas citas hay y con quien empieza el dia. El
+     * job corre cada hora; a cada clinica le toca cuando en su zona son las
+     * 6 a. m. (todas las zonas soportadas tienen horas enteras).
+     */
     @Transactional
-    public int enviarResumenDiario(LocalDate dia) {
-        Instant desde = dia.atStartOfDay(DisponibilidadService.ZONA).toInstant();
-        Instant hasta = dia.plusDays(1).atStartOfDay(DisponibilidadService.ZONA).toInstant();
-        Map<UUID, List<Cita>> porDoctor = citaRepository.findDelDia(List.of(EstadoCita.PROGRAMADA, EstadoCita.CONFIRMADA), desde, hasta).stream()
+    public int enviarResumenDiario(Instant ahora) {
+        Map<UUID, List<Cita>> porDoctor = citaRepository.findDelDia(List.of(EstadoCita.PROGRAMADA, EstadoCita.CONFIRMADA),
+                        ahora.minus(2, ChronoUnit.HOURS), ahora.plus(26, ChronoUnit.HOURS)).stream()
+                .filter(c -> {
+                    var local = ahora.atZone(zona(c));
+                    return local.getHour() == 6 && c.getFechaHora().atZone(zona(c)).toLocalDate().equals(local.toLocalDate());
+                })
                 .collect(Collectors.groupingBy(c -> c.getDoctor().getId()));
         int enviados = 0;
         for (List<Cita> citas : porDoctor.values()) {
@@ -72,9 +83,9 @@ public class AvisosPushService {
             }
             Cita primera = citas.get(0);
             String titulo = "Buenos días: hoy tiene " + citas.size() + (citas.size() == 1 ? " cita" : " citas");
-            String cuerpo = "La primera a las " + hora(primera.getFechaHora()) + " con " + primera.getPaciente().getNombre()
-                    + (citas.size() > 1 ? "; la última a las " + hora(citas.get(citas.size() - 1).getFechaHora()) : "") + ".";
-            pushService.enviarAUsuario(doctor.getId(), new PushService.Mensaje(titulo, cuerpo, "/panel", "resumen-" + dia));
+            String cuerpo = "La primera a las " + hora(primera) + " con " + primera.getPaciente().getNombre()
+                    + (citas.size() > 1 ? "; la última a las " + hora(citas.get(citas.size() - 1)) : "") + ".";
+            pushService.enviarAUsuario(doctor.getId(), new PushService.Mensaje(titulo, cuerpo, "/panel", "resumen-" + primera.getFechaHora().atZone(zona(primera)).toLocalDate()));
             enviados++;
         }
         return enviados;
@@ -90,7 +101,7 @@ public class AvisosPushService {
             }
             pushService.enviarAUsuario(doctor.getId(), new PushService.Mensaje(
                     cita.getPaciente().getNombre() + " llegó",
-                    "Está en sala de espera · cita de las " + hora(cita.getFechaHora()),
+                    "Está en sala de espera · cita de las " + hora(cita),
                     "/atencion/" + cita.getId(),
                     "llegada-" + cita.getId()));
         });

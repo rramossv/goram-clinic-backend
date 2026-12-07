@@ -42,6 +42,10 @@ public class Paciente {
     @Column(name = "documento_identidad")
     private String documentoIdentidad;
 
+    // V34: padre, madre o tutor de un menor de edad
+    @Column(name = "tutor_nombre")
+    private String tutorNombre;
+
     @Column(name = "fecha_nacimiento")
     private LocalDate fechaNacimiento;
 

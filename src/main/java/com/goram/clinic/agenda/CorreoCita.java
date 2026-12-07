@@ -15,13 +15,13 @@ final class CorreoCita {
     private CorreoCita() {
     }
 
-    static String dia(Instant instante) {
-        String d = instante.atZone(DisponibilidadService.ZONA).format(DIA);
+    static String dia(Instant instante, java.time.ZoneId zona) {
+        String d = instante.atZone(zona).format(DIA);
         return Character.toUpperCase(d.charAt(0)) + d.substring(1);
     }
 
-    static String hora(Instant instante) {
-        return instante.atZone(DisponibilidadService.ZONA).format(HORA);
+    static String hora(Instant instante, java.time.ZoneId zona) {
+        return instante.atZone(zona).format(HORA);
     }
 
     static String esc(String texto) {

@@ -34,11 +34,12 @@ public class AvisosPushJob {
         }
     }
 
-    @Scheduled(cron = "${push.cron-resumen:0 30 6 * * *}", zone = "America/El_Salvador")
+    // cada hora a los :30; el servicio elige las clinicas donde son las 6:30 a. m.
+    @Scheduled(cron = "${push.cron-resumen:0 30 * * * *}", zone = "America/El_Salvador")
     public void resumenDiario() {
         TenantContext.set(null, true);
         try {
-            int n = avisos.enviarResumenDiario(LocalDate.now(DisponibilidadService.ZONA));
+            int n = avisos.enviarResumenDiario(java.time.Instant.now());
             log.info("Resumenes diarios push enviados: {}", n);
         } finally {
             TenantContext.clear();

@@ -62,6 +62,7 @@ public class RegistroClinicaService {
                 .giro(request.giro())
                 .tipoPractica(tipoPractica)
                 .pais(request.pais() != null ? request.pais() : Pais.SV)
+                .zonaHoraria((request.pais() != null ? request.pais() : Pais.SV).zonaValida(request.zonaHoraria()))
                 .codigoReferido(codigoNuevo())
                 .referidoPor(invita == null ? null : invita.getId())
                 .build());

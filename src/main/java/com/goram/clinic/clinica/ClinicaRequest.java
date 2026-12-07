@@ -11,5 +11,7 @@ public record ClinicaRequest(
         @Size(max = 30) String telefono,
         @Size(max = 500) String direccion,
         // opcional: si no viene, se conserva el actual
-        com.goram.clinic.tenant.ModoIva modoIva) {
+        com.goram.clinic.tenant.ModoIva modoIva,
+        // opcional: solo cambia si es una zona del pais de la clinica
+        @Size(max = 40) String zonaHoraria) {
 }

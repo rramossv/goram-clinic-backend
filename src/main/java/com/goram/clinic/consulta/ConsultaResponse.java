@@ -35,9 +35,16 @@ public record ConsultaResponse(
         LocalDate proximoControl,
         String codigoVerificacion,
         Instant creadoEn,
-        Instant actualizadoEn) {
+        Instant actualizadoEn,
+        String pronostico,
+        Instant firmadaEn,
+        List<NotaAclaratoriaResponse> aclaraciones) {
 
     public static ConsultaResponse from(Consulta consulta) {
+        return from(consulta, List.of());
+    }
+
+    public static ConsultaResponse from(Consulta consulta, List<NotaAclaratoriaResponse> aclaraciones) {
         Cita cita = consulta.getCita();
         return new ConsultaResponse(
                 consulta.getId(),
@@ -67,6 +74,9 @@ public record ConsultaResponse(
                 consulta.getProximoControl(),
                 consulta.getCodigoVerificacion(),
                 consulta.getCreadoEn(),
-                consulta.getActualizadoEn());
+                consulta.getActualizadoEn(),
+                consulta.getPronostico(),
+                consulta.getFirmadaEn(),
+                aclaraciones);
     }
 }

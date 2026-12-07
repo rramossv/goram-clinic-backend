@@ -18,7 +18,8 @@ public record PacienteResponse(
         String tipoSangre,
         String medicamentosActuales,
         boolean activo,
-        Instant creadoEn) {
+        Instant creadoEn,
+        String tutorNombre) {
 
     public static PacienteResponse from(Paciente paciente) {
         return new PacienteResponse(
@@ -35,6 +36,7 @@ public record PacienteResponse(
                 paciente.getTipoSangre(),
                 paciente.getMedicamentosActuales(),
                 paciente.isActivo(),
-                paciente.getCreadoEn());
+                paciente.getCreadoEn(),
+                paciente.getTutorNombre());
     }
 }

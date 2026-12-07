@@ -106,8 +106,8 @@ class PaisClinicaTest {
         mockMvc.perform(post("/api/v1/clinicas/registro")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"nombreClinica":"Clinica MX","nit":"MX-1","nombreAdmin":"Admin",
-                                 "emailAdmin":"mx@test.com","password":"password123","planCodigo":"CLINICA","pais":"MX"}
+                                {"nombreClinica":"Clinica US","nit":"US-1","nombreAdmin":"Admin",
+                                 "emailAdmin":"us@test.com","password":"password123","planCodigo":"CLINICA","pais":"US"}
                                 """))
                 .andExpect(status().isBadRequest());
     }

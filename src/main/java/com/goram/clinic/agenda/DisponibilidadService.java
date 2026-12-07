@@ -15,7 +15,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class DisponibilidadService {
 
-    // Todas las clinicas operan en El Salvador (UTC-6, sin horario de verano).
+    // Hora de El Salvador: la de GoRam (cobros) y la de toda clinica sin otra
+    // zona. Cada clinica valida su horario con su propia zona (Tenant.zona()).
     public static final ZoneId ZONA = ZoneId.of("America/El_Salvador");
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("h:mm a", new Locale("es", "SV"));
 
@@ -28,6 +29,10 @@ public class DisponibilidadService {
      * sin horario configurado atiende cuando sea, como hasta ahora.
      */
     public void validar(UUID doctorId, Instant inicio, Instant fin, boolean confirmadoFueraDeHorario) {
+        validar(doctorId, inicio, fin, confirmadoFueraDeHorario, ZONA);
+    }
+
+    public void validar(UUID doctorId, Instant inicio, Instant fin, boolean confirmadoFueraDeHorario, ZoneId zona) {
         List<BloqueoAgenda> bloqueos = bloqueoRepository.cruzados(doctorId, inicio, fin);
         if (!bloqueos.isEmpty()) {
             String motivo = bloqueos.get(0).getMotivo();
@@ -40,8 +45,8 @@ public class DisponibilidadService {
         if (horario.isEmpty()) {
             return;
         }
-        ZonedDateTime desde = inicio.atZone(ZONA);
-        ZonedDateTime hasta = fin.atZone(ZONA);
+        ZonedDateTime desde = inicio.atZone(zona);
+        ZonedDateTime hasta = fin.atZone(zona);
         boolean dentro = desde.toLocalDate().equals(hasta.toLocalDate()) && horario.stream().anyMatch(h ->
                 h.getDiaSemana() == desde.getDayOfWeek().getValue()
                         && !desde.toLocalTime().isBefore(h.getHoraInicio())

@@ -33,5 +33,6 @@ public record ConsultaRequest(
         @Valid @Size(max = 20) List<RecetaItem> recetaItems,
         String receta,
         String indicaciones,
-        LocalDate proximoControl) {
+        LocalDate proximoControl,
+        String pronostico) {
 }

@@ -14,5 +14,6 @@ public record LoginResponse(
         boolean atiendePacientes,
         String tipoPractica,
         String clinicaNombre,
-        String pais) {
+        String pais,
+        String zonaHoraria) {
 }

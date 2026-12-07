@@ -36,7 +36,9 @@ public class PacienteService {
                 .antecedentes(request.antecedentes())
                 .tipoSangre(vacioANullTexto(request.tipoSangre()))
                 .medicamentosActuales(request.medicamentosActuales())
+                .tutorNombre(vacioANullTexto(request.tutorNombre()))
                 .build();
+        validarDocumento(paciente);
 
         return PacienteResponse.from(pacienteRepository.save(paciente));
     }
@@ -62,6 +64,8 @@ public class PacienteService {
 
         paciente.setNombre(request.nombre());
         paciente.setDocumentoIdentidad(request.documentoIdentidad());
+        paciente.setTutorNombre(vacioANullTexto(request.tutorNombre()));
+        validarDocumento(paciente);
         paciente.setFechaNacimiento(request.fechaNacimiento());
         paciente.setSexo(request.sexo());
         paciente.setTelefono(request.telefono());
@@ -90,5 +94,23 @@ public class PacienteService {
 
     private static String vacioANullTexto(String valor) {
         return valor == null || valor.isBlank() ? null : valor.trim();
+    }
+
+    private static final java.util.regex.Pattern CURP = java.util.regex.Pattern.compile("^[A-Z]{4}\\d{6}[HMX][A-Z]{5}[A-Z0-9]\\d$");
+
+    /** En Mexico el documento es la CURP: 18 caracteres con formato oficial. */
+    private void validarDocumento(Paciente paciente) {
+        String doc = paciente.getDocumentoIdentidad();
+        if (doc == null || doc.isBlank()) {
+            return;
+        }
+        com.goram.clinic.tenant.Tenant tenant = tenantRepository.findById(TenantContext.getTenantId()).orElse(null);
+        if (tenant != null && tenant.getPais() == com.goram.clinic.tenant.Pais.MX) {
+            String curp = doc.trim().toUpperCase(java.util.Locale.ROOT);
+            if (!CURP.matcher(curp).matches()) {
+                throw new com.goram.clinic.common.BadRequestException("La CURP debe tener 18 caracteres, por ejemplo LOPM900101MDFPRR09.");
+            }
+            paciente.setDocumentoIdentidad(curp);
+        }
     }
 }

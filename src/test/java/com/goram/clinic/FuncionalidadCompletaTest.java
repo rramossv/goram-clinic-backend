@@ -122,7 +122,7 @@ class FuncionalidadCompletaTest {
         ConsultaRepository consultas = mock(ConsultaRepository.class);
         CitaRepository citas = mock(CitaRepository.class);
         TenantRepository tenants = mock(TenantRepository.class);
-        ConsultaService service = new ConsultaService(consultas, citas, tenants);
+        ConsultaService service = new ConsultaService(consultas, citas, tenants, mock(com.goram.clinic.consulta.NotaAclaratoriaRepository.class), mock(com.goram.clinic.usuario.UsuarioRepository.class));
 
         Cita cita = cita(EstadoCita.CONFIRMADA, doctor(), Paciente.builder().id(UUID.randomUUID()).nombre("Ana").build());
         when(citas.findById(cita.getId())).thenReturn(Optional.of(cita));
@@ -130,7 +130,7 @@ class FuncionalidadCompletaTest {
         when(consultas.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.crear(new ConsultaRequest(cita.getId(), null, "notas", null, null, null, null, null, null, null,
-                null, null, null, List.of(), "faringitis", List.of(), "amoxicilina", null, null));
+                null, null, null, List.of(), "faringitis", List.of(), "amoxicilina", null, null, null));
 
         assertThat(cita.getEstado()).isEqualTo(EstadoCita.COMPLETADA);
     }

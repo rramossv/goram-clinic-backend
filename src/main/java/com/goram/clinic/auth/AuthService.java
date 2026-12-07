@@ -76,6 +76,7 @@ public class AuthService {
                 usuario.isAtiendePacientes(),
                 usuario.getTenant() != null ? usuario.getTenant().getTipoPractica().name() : null,
                 usuario.getTenant() != null ? usuario.getTenant().getNombre() : null,
-                usuario.getTenant() != null ? usuario.getTenant().getPais().name() : null);
+                usuario.getTenant() != null ? usuario.getTenant().getPais().name() : null,
+                usuario.getTenant() != null ? usuario.getTenant().getZonaHoraria() : null);
     }
 }

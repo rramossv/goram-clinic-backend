@@ -22,9 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 public class RecordatorioCitaService {
 
-    private static final ZoneId ZONA_SV = ZoneId.of("America/El_Salvador");
     private static final DateTimeFormatter FORMATO_FECHA =
-            DateTimeFormatter.ofPattern("EEEE d 'de' MMMM 'a las' HH:mm", Locale.of("es", "SV")).withZone(ZONA_SV);
+            DateTimeFormatter.ofPattern("EEEE d 'de' MMMM 'a las' HH:mm", Locale.of("es", "SV"));
 
     private final CitaRepository citaRepository;
     private final EmailSender emailSender;
@@ -78,7 +77,7 @@ public class RecordatorioCitaService {
 
     private void enviarRecordatorio(Cita cita, String email) {
         String nombreClinica = cita.getTenant().getNombre();
-        String fecha = FORMATO_FECHA.format(cita.getFechaHora());
+        String fecha = FORMATO_FECHA.withZone(cita.getTenant().zona()).format(cita.getFechaHora());
         String asunto = "Recordatorio de su cita en " + nombreClinica;
         String cuerpo = """
                 <p>Hola %s,</p>
