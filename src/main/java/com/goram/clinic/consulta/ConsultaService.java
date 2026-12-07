@@ -126,7 +126,8 @@ public class ConsultaService {
                 cita.getDoctor().getEspecialidad(),
                 cita.getDoctor().getJvpm(),
                 iniciales(cita.getPaciente().getNombre()),
-                consulta.getRecetaItems());
+                consulta.getRecetaItems(),
+                consulta.getTenant().getPais().name());
     }
 
     private void aplicar(Consulta consulta, ConsultaRequest r) {

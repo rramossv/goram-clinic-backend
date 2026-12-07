@@ -13,5 +13,6 @@ public record LoginResponse(
         String nombre,
         boolean atiendePacientes,
         String tipoPractica,
-        String clinicaNombre) {
+        String clinicaNombre,
+        String pais) {
 }

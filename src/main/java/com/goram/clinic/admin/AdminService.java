@@ -70,7 +70,7 @@ public class AdminService {
                           // precioMensual ya es el que paga; precioPlan el de lista
                           boolean precioEspecial, BigDecimal precioPlan,
                           // con tarjeta afiliada al cobro automatico de Wompi
-                          boolean cobroAutomatico) {
+                          boolean cobroAutomatico, String pais) {
     }
 
     public record PagoAdmin(UUID id, BigDecimal monto, String metodo, String estado, String referencia, Instant creadoEn) {
@@ -120,7 +120,7 @@ public class AdminService {
                             invitadas.getOrDefault(t.getId(), 0L), pagadas.getOrDefault(t.getId(), 0L),
                             t.getReferidoPor() == null ? null : nombres.get(t.getReferidoPor()),
                             t.getPrecioEspecial() != null, s == null ? null : s.getPlan().getPrecioMensual(),
-                            s != null && s.getRecurrenteAfiliadoEn() != null);
+                            s != null && s.getRecurrenteAfiliadoEn() != null, t.getPais().name());
                 })
                 .sorted(Comparator.comparing(Clinica::registradaEn).reversed())
                 .toList();

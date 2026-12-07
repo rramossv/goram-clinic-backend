@@ -61,6 +61,7 @@ public class RegistroClinicaService {
                 .nrc(request.nrc())
                 .giro(request.giro())
                 .tipoPractica(tipoPractica)
+                .pais(request.pais() != null ? request.pais() : Pais.SV)
                 .codigoReferido(codigoNuevo())
                 .referidoPor(invita == null ? null : invita.getId())
                 .build());

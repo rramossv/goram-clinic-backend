@@ -14,5 +14,6 @@ public record VerificacionRecetaResponse(
         String doctorEspecialidad,
         String doctorJvpm,
         String pacienteIniciales,
-        List<RecetaItem> medicamentos) {
+        List<RecetaItem> medicamentos,
+        String pais) {
 }

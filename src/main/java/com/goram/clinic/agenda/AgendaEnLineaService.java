@@ -99,7 +99,7 @@ public class AgendaEnLineaService {
     }
 
     public record AgendaPublica(String clinica, String logo, String telefono, String direccion,
-                                int duracionMinutos, List<MedicoAgenda> medicos) {
+                                int duracionMinutos, List<MedicoAgenda> medicos, String pais) {
     }
 
     public record DiaDisponible(LocalDate fecha, List<Instant> horas) {
@@ -250,7 +250,7 @@ public class AgendaEnLineaService {
         return comoClinica(tenantId, () -> {
             Tenant t = tenantRepository.findById(tenantId).orElseThrow(AgendaEnLineaService::noDisponible);
             return new AgendaPublica(t.getNombre(), t.getLogoImagen(), t.getTelefono(), t.getDireccion(),
-                    t.getAgendaDuracionMinutos(), medicos(tenantId, true));
+                    t.getAgendaDuracionMinutos(), medicos(tenantId, true), t.getPais().name());
         });
     }
 

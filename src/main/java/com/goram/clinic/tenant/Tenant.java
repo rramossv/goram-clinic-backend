@@ -91,6 +91,12 @@ public class Tenant {
     @Builder.Default
     private short agendaDuracionMinutos = 30;
 
+    // V32: pais de la clinica (SV, GT, HN); solo cambia etiquetas y formatos
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, updatable = false)
+    @Builder.Default
+    private Pais pais = Pais.SV;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     @Builder.Default
     private Instant creadoEn = Instant.now();

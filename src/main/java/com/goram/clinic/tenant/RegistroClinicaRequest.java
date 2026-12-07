@@ -17,5 +17,7 @@ public record RegistroClinicaRequest(
         TipoPractica tipoPractica,
         Boolean adminAtiendePacientes,
         // del enlace de invitacion de otra clinica (programa de referidos)
-        @Size(max = 12) String codigoReferido) {
+        @Size(max = 12) String codigoReferido,
+        // opcional: si falta, El Salvador (comportamiento previo)
+        Pais pais) {
 }
