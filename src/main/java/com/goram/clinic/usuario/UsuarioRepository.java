@@ -10,6 +10,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
 
     boolean existsByEmail(String email);
 
+    Optional<Usuario> findByEmailIgnoreCase(String email);
+
+    boolean existsByEmailIgnoreCase(String email);
+
     long countByActivoTrue();
 
     long countByActivoTrueAndAtiendePacientesTrue();

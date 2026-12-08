@@ -27,6 +27,7 @@ public class RegistroClinicaService {
     private final SuscripcionRepository suscripcionRepository;
     private final PasswordEncoder passwordEncoder;
     private final BilleteraService billetera;
+    private final com.goram.clinic.auth.social.IdentidadSocialService identidades;
 
     // El bypass de RLS para este bootstrap se activa en el controlador, ANTES
     // de llamar este metodo: el proxy @Transactional obtiene la conexion (y
@@ -34,11 +35,22 @@ public class RegistroClinicaService {
     // aqui, no cuando se ejecuta la primera linea del cuerpo del metodo.
     @Transactional
     public RegistroClinicaResponse registrar(RegistroClinicaRequest request) {
+        boolean social = request.idTokenSocial() != null && !request.idTokenSocial().isBlank();
+        String email = request.emailAdmin();
+        String password = request.password();
+        if (social) {
+            // el correo es el que el proveedor verifico, no el que venga en el formulario
+            email = identidades.verificar(request.proveedorSocial(), request.idTokenSocial(), null).email();
+            // contrasena al azar: puede crear una con "Olvide mi contrasena" si algun dia la quiere
+            password = java.util.UUID.randomUUID() + "-" + java.util.UUID.randomUUID();
+        } else if (password == null || password.isBlank()) {
+            throw new BadRequestException("La contraseña es obligatoria");
+        }
         if (tenantRepository.existsByNit(request.nit())) {
             throw new ConflictException("Ya existe una clínica registrada con el NIT " + request.nit());
         }
-        if (usuarioRepository.existsByEmail(request.emailAdmin())) {
-            throw new ConflictException("Ya existe un usuario registrado con el email " + request.emailAdmin());
+        if (usuarioRepository.existsByEmail(email) || (social && usuarioRepository.existsByEmailIgnoreCase(email))) {
+            throw new ConflictException("Ya existe un usuario registrado con el email " + email);
         }
 
         Plan plan = planRepository.findByCodigo(request.planCodigo())
@@ -73,8 +85,8 @@ public class RegistroClinicaService {
         Usuario admin = usuarioRepository.save(Usuario.builder()
                 .tenant(tenant)
                 .nombre(request.nombreAdmin())
-                .email(request.emailAdmin())
-                .passwordHash(passwordEncoder.encode(request.password()))
+                .email(email)
+                .passwordHash(passwordEncoder.encode(password))
                 .rol(Rol.ADMIN_CLINICA)
                 .atiendePacientes(adminAtiende)
                 .build());

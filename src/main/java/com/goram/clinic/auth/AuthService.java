@@ -42,6 +42,19 @@ public class AuthService {
     }
 
     /**
+     * Entrar con Google o Apple: el correo ya viene verificado por el proveedor
+     * (IdentidadSocialService). Vacio si no hay cuenta con ese correo.
+     */
+    @Transactional(readOnly = true)
+    public java.util.Optional<LoginResponse> loginVerificado(String email) {
+        java.util.Optional<Usuario> usuario = usuarioRepository.findByEmailIgnoreCase(email);
+        if (usuario.isPresent() && !usuario.get().isActivo()) {
+            throw new UnauthorizedException("Su usuario está desactivado. Pida acceso al administrador de su clínica.");
+        }
+        return usuario.map(this::emitir);
+    }
+
+    /**
      * Sesion deslizante: mientras el sistema esta abierto, el navegador pide un
      * token nuevo antes de que venza el actual. Se vuelve a leer el usuario, asi
      * que un usuario desactivado o una clinica suspendida no se renuevan.

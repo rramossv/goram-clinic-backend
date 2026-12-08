@@ -11,7 +11,8 @@ public record RegistroClinicaRequest(
         @Size(max = 255) String giro,
         @NotBlank @Size(max = 255) String nombreAdmin,
         @NotBlank @Email @Size(max = 255) String emailAdmin,
-        @NotBlank @Size(min = 8, max = 100) String password,
+        // obligatoria salvo al registrarse con Google o Apple
+        @Size(min = 8, max = 100) String password,
         @NotBlank String planCodigo,
         // opcionales: si faltan, se registra como CLINICA (comportamiento previo)
         TipoPractica tipoPractica,
@@ -21,5 +22,8 @@ public record RegistroClinicaRequest(
         // opcional: si falta, El Salvador (comportamiento previo)
         Pais pais,
         // opcional: solo Mexico tiene varias; si falta o no es del pais, la del pais
-        @Size(max = 40) String zonaHoraria) {
+        @Size(max = 40) String zonaHoraria,
+        // "Continuar con Google / Apple": el correo sale del token verificado
+        com.goram.clinic.auth.social.IdentidadSocialService.Proveedor proveedorSocial,
+        String idTokenSocial) {
 }

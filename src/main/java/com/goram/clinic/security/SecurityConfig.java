@@ -86,6 +86,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/v1/clinicas/registro").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/social").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/publico/acceso-social").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/olvide-password").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/restablecer-password").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/planes").permitAll()
