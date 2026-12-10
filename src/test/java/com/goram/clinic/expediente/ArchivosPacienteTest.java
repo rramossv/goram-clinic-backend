@@ -129,6 +129,35 @@ class ArchivosPacienteTest {
     }
 
     @Test
+    void recepcionSubeFotosPeroNoVeElExpediente() throws Exception {
+        String admin = clinica("Laboratorio Clinico Tres");
+        String base = "/api/v1/pacientes/" + paciente(admin) + "/archivos";
+        String email = "recep-" + UUID.randomUUID().toString().substring(0, 8) + "@test.com";
+        mockMvc.perform(post("/api/v1/usuarios").header("Authorization", "Bearer " + admin).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Ana Recepcion\",\"email\":\"%s\",\"password\":\"password123\",\"rol\":\"RECEPCIONISTA\"}".formatted(email)))
+                .andExpect(status().isCreated());
+        String recep = objectMapper.readTree(mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"%s\",\"password\":\"password123\"}".formatted(email)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("token").asText();
+
+        String r = mockMvc.perform(multipart(base)
+                        .file(new MockMultipartFile("archivo", "orina.webp", "image/webp", webp(80 * 1024)))
+                        .param("descripcion", "Examen de orina que trajo el paciente")
+                        .header("Authorization", "Bearer " + recep))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String id = objectMapper.readTree(r).get("id").asText();
+        assertThat(objectMapper.readTree(r).get("subidoPor").asText()).isEqualTo("Ana Recepcion");
+
+        mockMvc.perform(get(base).header("Authorization", "Bearer " + recep)).andExpect(status().isForbidden());
+        mockMvc.perform(get(base + "/" + id).header("Authorization", "Bearer " + recep)).andExpect(status().isForbidden());
+        mockMvc.perform(delete(base + "/" + id).header("Authorization", "Bearer " + recep)).andExpect(status().isForbidden());
+
+        // el medico si la ve
+        assertThat(objectMapper.readTree(mockMvc.perform(get(base).header("Authorization", "Bearer " + admin))
+                .andReturn().getResponse().getContentAsString())).hasSize(1);
+    }
+
+    @Test
     void rechazaArchivosQueNoSonFotoOPdfYFotosSinOptimizar() throws Exception {
         String token = clinica("Laboratorio Clinico Dos");
         String base = "/api/v1/pacientes/" + paciente(token) + "/archivos";

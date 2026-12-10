@@ -27,7 +27,8 @@ import org.springframework.web.multipart.MultipartFile;
  * Fotos y archivos del expediente: resultados de laboratorio, imagenes y
  * documentos. Las fotos llegan comprimidas desde el navegador; aqui solo se
  * valida el tipo real (por sus primeros bytes) y el peso. Datos de salud: la
- * recepcion no tiene acceso, igual que a las notas clinicas.
+ * recepcion puede subir (p. ej. el resultado que trae el paciente) pero no
+ * ver, descargar ni eliminar, igual que no lee las notas clinicas.
  */
 @RestController
 @RequestMapping("/api/v1/pacientes/{pacienteId}/archivos")
@@ -64,7 +65,6 @@ public class ArchivosPacienteController {
                                                  @RequestParam("archivo") MultipartFile archivo,
                                                  @RequestParam(value = "descripcion", required = false) String descripcion,
                                                  @AuthenticationPrincipal JwtPrincipal principal) {
-        ConsultaService.exigirAccesoClinico(principal.rol());
         Paciente p = paciente(pacienteId);
         byte[] contenido;
         try {
@@ -101,6 +101,7 @@ public class ArchivosPacienteController {
                 .contenido(contenido)
                 .subidoPor(principal.usuarioId())
                 .build());
+        // solo los datos de lo que esta persona acaba de subir
         ArchivoResponse r = archivoRepository.resumenes(pacienteId).stream()
                 .filter(x -> x.getId().equals(a.getId())).findFirst().map(ArchivoResponse::from).orElseThrow();
         return ResponseEntity.status(HttpStatus.CREATED).body(r);
