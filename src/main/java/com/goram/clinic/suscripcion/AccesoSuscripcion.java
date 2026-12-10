@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Sin dias de prueba: una clinica usa el sistema solo con la suscripcion al
  * dia. Si una renovacion mensual falla (tarjeta vencida, fondos), tiene
  * DIAS_GRACIA para actualizar el pago antes de quedar bloqueada; una clinica
- * con tarjeta afiliada tiene 24 horas mientras se confirma el primer cargo.
+ * que nunca pago no tiene gracia.
  */
 @Service
 @RequiredArgsConstructor
@@ -47,15 +47,9 @@ public class AccesoSuscripcion {
         return switch (s.getEstado()) {
             case ACTIVA -> false;
             case SUSPENDIDA, CANCELADA -> true;
-            case PENDIENTE_PAGO -> pagoRepository.existsBySuscripcionIdAndEstado(s.getId(), EstadoPago.EXITOSO)
-                    ? !finGracia(s).isAfter(Instant.now())
-                    : !primerCobroEnEspera(s);
+            case PENDIENTE_PAGO -> !pagoRepository.existsBySuscripcionIdAndEstado(s.getId(), EstadoPago.EXITOSO)
+                    || Instant.now().isAfter(finGracia(s));
         };
-    }
-
-    public static boolean primerCobroEnEspera(Suscripcion s) {
-        return s.getRecurrenteId() != null && s.getRecurrenteAfiliadoEn() != null
-                && s.getRecurrenteAfiliadoEn().plus(1, ChronoUnit.DAYS).isAfter(Instant.now());
     }
 
     /** Hasta cuando puede seguir trabajando una clinica con la renovacion pendiente. */

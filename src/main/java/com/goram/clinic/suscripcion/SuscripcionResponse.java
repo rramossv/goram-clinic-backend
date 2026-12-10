@@ -34,7 +34,7 @@ public record SuscripcionResponse(
                 suscripcion.getFechaInicio(),
                 suscripcion.getProximaFechaCobro(),
                 requierePago,
-                enGracia && !AccesoSuscripcion.primerCobroEnEspera(suscripcion) ? AccesoSuscripcion.finGracia(suscripcion) : null,
+                enGracia ? AccesoSuscripcion.finGracia(suscripcion) : null,
                 suscripcion.getTenant().getPrecioEspecial() != null,
                 suscripcion.getPlan().getPrecioMensual());
     }
