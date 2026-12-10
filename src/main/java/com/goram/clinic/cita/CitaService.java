@@ -67,6 +67,36 @@ public class CitaService {
         return CitaResponse.from(citaRepository.save(cita));
     }
 
+    // Paciente sin cita: no ocupa horario en la agenda (no choca con citas ni
+    // con el horario de atencion); entra directo a sala de espera y su hora de
+    // llegada lo ordena en la fila junto a los que si tenian cita.
+    @Transactional
+    public CitaResponse crearSinCita(SinCitaRequest request, UUID marcadoPor) {
+        Paciente paciente = pacienteRepository.findById(request.pacienteId())
+                .orElseThrow(() -> new NotFoundException("Paciente no encontrado: " + request.pacienteId()));
+        Usuario doctor = usuarioRepository.findById(request.doctorId())
+                .orElseThrow(() -> new NotFoundException("Doctor no encontrado: " + request.doctorId()));
+        if (doctor.getRol() != Rol.DOCTOR && !doctor.isAtiendePacientes()) {
+            throw new BadRequestException("El usuario " + doctor.getEmail() + " no atiende pacientes");
+        }
+        Instant ahora = Instant.now();
+        String motivo = request.motivo() != null && !request.motivo().isBlank() ? request.motivo().trim() : null;
+        Cita cita = Cita.builder()
+                .tenant(tenantRepository.getReferenceById(TenantContext.getTenantId()))
+                .paciente(paciente)
+                .doctor(doctor)
+                .fechaHora(ahora)
+                .duracionMinutos(DURACION_DEFECTO_MINUTOS)
+                .motivo(motivo)
+                .estado(EstadoCita.EN_ESPERA)
+                .llegadaEn(ahora)
+                .origen(Cita.ORIGEN_SIN_CITA)
+                .build();
+        cita = citaRepository.save(cita);
+        eventos.publishEvent(new CitaLlegoEvent(cita.getId(), TenantContext.getTenantId(), marcadoPor));
+        return CitaResponse.from(cita);
+    }
+
     // Reprogramar: cambia doctor, horario, duracion o motivo. Solo citas aun
     // por atender; el traslape se verifica excluyendo a la propia cita.
     @Transactional
@@ -151,6 +181,7 @@ public class CitaService {
 
         return candidatas.stream()
                 .filter(c -> excluirCitaId == null || !c.getId().equals(excluirCitaId))
+                .filter(c -> !Cita.ORIGEN_SIN_CITA.equals(c.getOrigen()))
                 .anyMatch(c -> {
                     Instant otroInicio = c.getFechaHora();
                     Instant otroFin = otroInicio.plus(c.getDuracionMinutos(), ChronoUnit.MINUTES);

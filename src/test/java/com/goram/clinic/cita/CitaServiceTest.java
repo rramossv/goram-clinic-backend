@@ -96,4 +96,34 @@ class CitaServiceTest {
 
         assertThatThrownBy(() -> service.crear(request)).isInstanceOf(BadRequestException.class);
     }
+
+    @Test
+    void pacienteSinCitaEntraDirectoASalaDeEspera() {
+        Usuario doctor = usuario(Rol.DOCTOR, false);
+        when(pacienteRepository.findById(paciente.getId())).thenReturn(Optional.of(paciente));
+        when(usuarioRepository.findById(doctor.getId())).thenReturn(Optional.of(doctor));
+        when(tenantRepository.getReferenceById(tenantId)).thenReturn(tenant);
+        when(citaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        CitaResponse cita = service.crearSinCita(new SinCitaRequest(paciente.getId(), doctor.getId(), "  "), null);
+
+        assertThat(cita.estado()).isEqualTo("EN_ESPERA");
+        assertThat(cita.origen()).isEqualTo(Cita.ORIGEN_SIN_CITA);
+        assertThat(cita.llegadaEn()).isNotNull();
+        assertThat(cita.motivo()).isNull();
+    }
+
+    @Test
+    void pacienteSinCitaNoBloqueaElHorarioDeLaAgenda() {
+        Usuario doctor = usuario(Rol.DOCTOR, false);
+        CitaRequest request = requestPara(doctor);
+        Cita sinCita = Cita.builder().id(UUID.randomUUID()).tenant(tenant).paciente(paciente).doctor(doctor)
+                .fechaHora(request.fechaHora()).duracionMinutos(30).origen(Cita.ORIGEN_SIN_CITA).build();
+        when(citaRepository.findByDoctorIdAndEstadoNotAndFechaHoraBetweenOrderByFechaHoraAsc(
+                any(), any(), any(), any())).thenReturn(List.of(sinCita));
+        when(tenantRepository.getReferenceById(tenantId)).thenReturn(tenant);
+        when(citaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        assertThat(service.crear(request)).isNotNull();
+    }
 }

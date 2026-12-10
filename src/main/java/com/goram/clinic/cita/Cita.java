@@ -33,6 +33,8 @@ public class Cita {
 
     public static final String ORIGEN_CLINICA = "CLINICA";
     public static final String ORIGEN_EN_LINEA = "EN_LINEA";
+    // V37: llego sin cita, por orden de llegada
+    public static final String ORIGEN_SIN_CITA = "SIN_CITA";
     private static final java.security.SecureRandom AZAR = new java.security.SecureRandom();
 
     public static String nuevoToken() {

@@ -291,7 +291,9 @@ public class AgendaEnLineaService {
         Instant inicioRango = desde.atStartOfDay(zona).toInstant();
         Instant finRango = hasta.atStartOfDay(zona).toInstant();
         List<Cita> citas = citaRepository.findByDoctorIdAndEstadoNotAndFechaHoraBetweenOrderByFechaHoraAsc(
-                doctorId, EstadoCita.CANCELADA, inicioRango.minus(6, ChronoUnit.HOURS), finRango);
+                doctorId, EstadoCita.CANCELADA, inicioRango.minus(6, ChronoUnit.HOURS), finRango).stream()
+                .filter(c -> !Cita.ORIGEN_SIN_CITA.equals(c.getOrigen()))
+                .toList();
         List<BloqueoAgenda> bloqueos = bloqueoRepository.cruzados(doctorId, inicioRango, finRango);
         Instant minimo = ahora.plus(MINUTOS_ANTICIPACION, ChronoUnit.MINUTES);
 

@@ -30,6 +30,13 @@ public class CitaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(citaService.crear(request));
     }
 
+    @PostMapping("/sin-cita")
+    public ResponseEntity<CitaResponse> crearSinCita(@Valid @RequestBody SinCitaRequest request,
+                                                     @org.springframework.security.core.annotation.AuthenticationPrincipal com.goram.clinic.security.JwtPrincipal principal) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(citaService.crearSinCita(request, principal != null ? principal.usuarioId() : null));
+    }
+
     @GetMapping
     public List<CitaResponse> listar(@RequestParam(required = false) UUID doctorId) {
         return citaService.listar(doctorId);
