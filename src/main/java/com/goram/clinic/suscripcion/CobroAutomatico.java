@@ -20,7 +20,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Cobro automatico mensual con el enlace recurrente de Wompi: es la forma
- * normal de pagar. Cada clinica tiene su propio enlace, por su monto y su dia
+ * normal de pagar. El enlace recurrente de Wompi NO cobra al afiliar la
+ * tarjeta, solo el dia de pago (verificado 2026-12-09: tarjeta afiliada a las
+ * 20:17 del dia de pago, 0 cargos). Por eso el primer mes se paga con un
+ * enlace normal (cobro inmediato) y la tarjeta se afilia despues, ya al dia,
+ * con el dia de cobro del mes siguiente. Cada clinica tiene su propio enlace, por su monto y su dia
  * de cobro; pone su tarjeta una vez en Wompi y Wompi le cobra cada mes hasta
  * que lo cancele. Mientras no entre el primer cobro, la clinica sigue
  * bloqueada como cualquier clinica sin pagar. Cada cargo que
@@ -73,6 +77,10 @@ public class CobroAutomatico {
         Suscripcion s = actual();
         if (s.getEstado() == EstadoSuscripcion.CANCELADA) {
             throw new ConflictException("La suscripción está cancelada");
+        }
+        // sin el mes pagado, Wompi no cobraria hasta el proximo dia de pago
+        if (s.getEstado() != EstadoSuscripcion.ACTIVA || !s.getProximaFechaCobro().isAfter(Instant.now())) {
+            throw new ConflictException("Primero pague su mensualidad; después guarda su tarjeta para los meses siguientes.");
         }
         BigDecimal monto = CobroSuscripcion.precio(s);
         if (monto.signum() <= 0) {
