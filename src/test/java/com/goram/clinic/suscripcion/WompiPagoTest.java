@@ -213,6 +213,8 @@ class WompiPagoTest {
         doReturn(new WompiCliente.Transaccion("tx-c1", true, true, new BigDecimal("30.00"))).when(wompi).consultar("tx-c1");
         assertThat(webhook(pagoId, "tx-c1", null)).isEqualTo(200);
         java.time.Instant vence = java.time.Instant.parse(actual(caro).get("proximaFechaCobro").asText());
+        // pagado el mes, no entra al sistema hasta guardar su tarjeta
+        assertThat(cobroAutomatico(caro).get("requerido").asBoolean()).isTrue();
 
         // se activa: enlace propio por su mensualidad y su dia de cobro
         JsonNode activo = json(post("/api/v1/suscripciones/cobro-automatico").header("Authorization", "Bearer " + caro));
@@ -227,6 +229,7 @@ class WompiPagoTest {
         // la clinica se afilia en Wompi
         doReturn(1).when(wompi).suscritosRecurrente("rec-1");
         assertThat(cobroAutomatico(caro).get("afiliado").asBoolean()).isTrue();
+        assertThat(cobroAutomatico(caro).get("requerido").asBoolean()).isFalse();
 
         // cargo de otro monto: no renueva
         doReturn(new WompiCliente.Transaccion("rtx-0", true, true, new BigDecimal("1.00"))).when(wompi).consultar("rtx-0");

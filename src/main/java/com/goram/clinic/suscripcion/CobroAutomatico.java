@@ -56,9 +56,12 @@ public class CobroAutomatico {
      * disponible: Wompi esta conectado. activo: hay enlace creado. afiliado:
      * ya hay una tarjeta afiliada en Wompi. desactualizado: el monto del
      * enlace ya no es la mensualidad actual (no deberia pasar; se desactiva).
+     * requerido: la clinica pago su mes pero aun no guarda su tarjeta; no entra
+     * al sistema hasta guardarla (no aplica a precios pactados con GoRam ni a
+     * cuentas pagadas por adelantado mas de un mes).
      */
     public record Estado(boolean disponible, boolean activo, boolean afiliado, String url,
-                         BigDecimal monto, Integer dia, BigDecimal mensualidad) {
+                         BigDecimal monto, Integer dia, BigDecimal mensualidad, boolean requerido) {
     }
 
     @Transactional
@@ -253,9 +256,16 @@ public class CobroAutomatico {
 
     private Estado estadoDe(Suscripcion s) {
         boolean activo = s.getRecurrenteId() != null;
-        return new Estado(wompi.configurado() && CobroSuscripcion.precio(s).signum() > 0, activo, s.getRecurrenteAfiliadoEn() != null,
+        boolean disponible = wompi.configurado() && CobroSuscripcion.precio(s).signum() > 0;
+        boolean afiliado = s.getRecurrenteAfiliadoEn() != null;
+        boolean requerido = disponible && !afiliado
+                && s.getEstado() == EstadoSuscripcion.ACTIVA
+                && s.getTenant().getPrecioEspecial() == null
+                && s.getProximaFechaCobro().isAfter(Instant.now())
+                && s.getProximaFechaCobro().isBefore(Instant.now().plus(java.time.Duration.ofDays(40)));
+        return new Estado(disponible, activo, afiliado,
                 activo ? s.getRecurrenteUrl() : null, s.getRecurrenteMonto(),
-                activo ? s.getRecurrenteDia() : diaDeCobro(s), CobroSuscripcion.precio(s));
+                activo ? s.getRecurrenteDia() : diaDeCobro(s), CobroSuscripcion.precio(s), requerido);
     }
 
     private Suscripcion actual() {
