@@ -2,6 +2,13 @@ spring:
   application:
     name: goram-clinic-backend
 
+  # Fotos y PDF del expediente (ArchivosPacienteController: fotos hasta 1 MB,
+  # PDF hasta 5 MB).
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
   # Mensajes de validacion (Hibernate Validator) en espanol para todos.
   web:
     locale: es
