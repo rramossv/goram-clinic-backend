@@ -34,8 +34,17 @@ public class RegistroClinicaService {
     // de llamar este metodo: el proxy @Transactional obtiene la conexion (y
     // por tanto TenantAwareDataSource fija las variables de sesion) al entrar
     // aqui, no cuando se ejecuta la primera linea del cuerpo del metodo.
+    /** IP y navegador de quien se registra (los pone el controlador); null desde la demo o las pruebas. */
+    public record Navegador(String ip, String userAgent) {
+    }
+
     @Transactional
     public RegistroClinicaResponse registrar(RegistroClinicaRequest request) {
+        return registrar(request, null);
+    }
+
+    @Transactional
+    public RegistroClinicaResponse registrar(RegistroClinicaRequest request, Navegador navegador) {
         boolean social = request.idTokenSocial() != null && !request.idTokenSocial().isBlank();
         String email = request.emailAdmin();
         String password = request.password();
@@ -84,6 +93,11 @@ public class RegistroClinicaService {
                 .zonaHoraria((request.pais() != null ? request.pais() : Pais.SV).zonaValida(request.zonaHoraria()))
                 .codigoReferido(codigoNuevo())
                 .referidoPor(invita == null ? null : invita.getId())
+                .metaFbp(recortar(request.fbp(), 255))
+                .metaFbc(recortar(request.fbc(), 500))
+                .metaIp(navegador == null ? null : recortar(navegador.ip(), 64))
+                .metaUserAgent(navegador == null ? null : recortar(navegador.userAgent(), 500))
+                .origenCampana(recortar(request.origen(), 500))
                 .build());
         if (invita != null) {
             billetera.registrarInvitacion(invita.getId(), tenant.getId(), tenant.getNombre());
@@ -117,6 +131,14 @@ public class RegistroClinicaService {
                 suscripcion.getId(),
                 plan.getCodigo(),
                 suscripcion.getEstado().name());
+    }
+
+    private static String recortar(String valor, int max) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        String v = valor.trim();
+        return v.length() > max ? v.substring(0, max) : v;
     }
 
     // sin letras que se confundan al dictarlo (0/O, 1/I/L)

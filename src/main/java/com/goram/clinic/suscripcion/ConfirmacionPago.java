@@ -40,6 +40,7 @@ public class ConfirmacionPago {
     private final BilleteraService billetera;
     private final WompiCliente wompi;
     private final AccesoSuscripcion acceso;
+    private final com.goram.clinic.meta.MetaConversionsService meta;
 
     @Value("${wompi.aceptar-pruebas:false}")
     private boolean aceptarPruebas;
@@ -121,6 +122,17 @@ public class ConfirmacionPago {
         s.setEstado(EstadoSuscripcion.ACTIVA);
         suscripcionRepository.save(s);
         acceso.olvidar(tenantId);
+        if (!pagoAntes) {
+            // primer pago de la clinica (no las mensualidades): compra para Meta, una vez guardado
+            BigDecimal monto = pago.getMonto();
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            meta.primerPago(tenantId, idTransaccion, monto);
+                        }
+                    });
+        }
         log.info("Pago {} confirmado por Wompi (transaccion {}, ${})", pagoId, idTransaccion, pago.getMonto());
         return new Resultado(Estado.CONFIRMADO, null);
     }

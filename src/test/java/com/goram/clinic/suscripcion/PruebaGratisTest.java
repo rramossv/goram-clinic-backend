@@ -183,6 +183,37 @@ class PruebaGratisTest {
         verify(emailSender, times(1)).enviar(eq(correo), contains("2 días"), anyString());
     }
 
+    @Test
+    void guardaLaAtribucionDelAnuncio() throws Exception {
+        String sufijo = UUID.randomUUID().toString().substring(0, 8);
+        String json = mockMvc.perform(post("/api/v1/clinicas/registro").contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Forwarded-For", "200.1.2.3, 10.0.0.1")
+                        .header("User-Agent", "Mozilla/5.0 prueba")
+                        .content("""
+                                {"nombreClinica":"Atribucion","nit":"PG-A%s","nombreAdmin":"Dr. Paz","emailAdmin":"atr-%s@test.com",
+                                 "password":"password123","planCodigo":"CONSULTORIO","tipoPractica":"INDIVIDUAL","prueba":true,
+                                 "telefono":"7000-0000","metaEventId":"ev-123","fbp":"fb.1.1.111","fbc":"fb.1.1.abc",
+                                 "origen":"utm_source=facebook&utm_campaign=prueba7"}
+                                """.formatted(sufijo, sufijo)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        UUID tenantId = UUID.fromString(objectMapper.readTree(json).get("tenantId").asText());
+        tenants.add(tenantId);
+        TenantContext.set(null, true);
+        try {
+            var fila = jdbcTemplate.queryForMap(
+                    "SELECT meta_fbp, meta_fbc, meta_ip, meta_user_agent, origen_campana, telefono FROM tenants WHERE id = ?", tenantId);
+            assertThat(fila.get("meta_fbp")).isEqualTo("fb.1.1.111");
+            assertThat(fila.get("meta_fbc")).isEqualTo("fb.1.1.abc");
+            assertThat(fila.get("meta_ip")).isEqualTo("200.1.2.3");
+            assertThat(fila.get("meta_user_agent")).isEqualTo("Mozilla/5.0 prueba");
+            assertThat(fila.get("origen_campana")).isEqualTo("utm_source=facebook&utm_campaign=prueba7");
+            assertThat(fila.get("telefono")).isEqualTo("7000-0000");
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
     private void avisar() {
         TenantContext.set(null, true);
         try {

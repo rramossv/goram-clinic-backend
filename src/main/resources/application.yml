@@ -61,6 +61,13 @@ brevo:
   # las respuestas a los correos automaticos llegan aqui (Cloudflare lo reenvia al Gmail)
   responder-a: ${BREVO_RESPONDER_A:soporte@goramsv.com}
 
+# Meta Pixel + Conversions API (anuncios). Sin token no se envia nada.
+# META_TEST_EVENT_CODE solo mientras se prueba en el Administrador de eventos.
+meta:
+  pixel-id: ${META_PIXEL_ID:}
+  capi-token: ${META_CAPI_TOKEN:}
+  test-event-code: ${META_TEST_EVENT_CODE:}
+
 jwt:
   secret: ${JWT_SECRET:goram-clinic-dev-secret-please-change-in-production-32bytes-min}
   # el navegador la renueva cada 15 min mientras el sistema esta abierto

@@ -106,6 +106,22 @@ public class Tenant {
         return Pais.zona(zonaHoraria);
     }
 
+    // V39: atribucion de anuncios (cookies _fbp/_fbc, IP y navegador al registrarse; utm_*)
+    @Column(name = "meta_fbp")
+    private String metaFbp;
+
+    @Column(name = "meta_fbc")
+    private String metaFbc;
+
+    @Column(name = "meta_ip")
+    private String metaIp;
+
+    @Column(name = "meta_user_agent")
+    private String metaUserAgent;
+
+    @Column(name = "origen_campana")
+    private String origenCampana;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     @Builder.Default
     private Instant creadoEn = Instant.now();

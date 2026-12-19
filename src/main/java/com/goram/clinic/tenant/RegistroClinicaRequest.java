@@ -29,7 +29,14 @@ public record RegistroClinicaRequest(
         // llego por la campana (/prueba o ?trial=7): 7 dias gratis sin tarjeta
         Boolean prueba,
         // obligatorio en la prueba: GoRam le da seguimiento por telefono/WhatsApp
-        @Size(max = 30) String telefono) {
+        @Size(max = 30) String telefono,
+        // Meta: id del evento StartTrial del navegador (el servidor manda el mismo para no contarlo doble)
+        @Size(max = 64) String metaEventId,
+        // cookies _fbp y _fbc del navegador
+        @Size(max = 255) String fbp,
+        @Size(max = 500) String fbc,
+        // utm_source=...&utm_campaign=... con que llego
+        @Size(max = 500) String origen) {
 
     /** Registro por el flujo normal (paga antes de entrar): demo, pruebas y codigo previo. */
     public RegistroClinicaRequest(String nombreClinica, String nit, String nrc, String giro, String nombreAdmin,
@@ -38,6 +45,7 @@ public record RegistroClinicaRequest(
                                   com.goram.clinic.auth.social.IdentidadSocialService.Proveedor proveedorSocial,
                                   String idTokenSocial) {
         this(nombreClinica, nit, nrc, giro, nombreAdmin, emailAdmin, password, planCodigo, tipoPractica,
-                adminAtiendePacientes, codigoReferido, pais, zonaHoraria, proveedorSocial, idTokenSocial, null, null);
+                adminAtiendePacientes, codigoReferido, pais, zonaHoraria, proveedorSocial, idTokenSocial, null, null,
+                null, null, null, null);
     }
 }
