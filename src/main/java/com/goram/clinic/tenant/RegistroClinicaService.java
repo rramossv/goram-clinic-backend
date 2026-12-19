@@ -5,6 +5,7 @@ import com.goram.clinic.common.ConflictException;
 import com.goram.clinic.plan.Plan;
 import com.goram.clinic.plan.PlanRepository;
 import com.goram.clinic.referido.BilleteraService;
+import com.goram.clinic.suscripcion.PruebaGratis;
 import com.goram.clinic.suscripcion.Suscripcion;
 import com.goram.clinic.suscripcion.SuscripcionRepository;
 import com.goram.clinic.usuario.Rol;
@@ -46,6 +47,11 @@ public class RegistroClinicaService {
         } else if (password == null || password.isBlank()) {
             throw new BadRequestException("La contraseña es obligatoria");
         }
+        boolean prueba = Boolean.TRUE.equals(request.prueba());
+        String telefono = request.telefono() == null || request.telefono().isBlank() ? null : request.telefono().trim();
+        if (prueba && telefono == null) {
+            throw new BadRequestException("El teléfono es obligatorio para la prueba gratis");
+        }
         if (tenantRepository.existsByNit(request.nit())) {
             throw new ConflictException("Ya existe una clínica registrada con el NIT " + request.nit());
         }
@@ -72,6 +78,7 @@ public class RegistroClinicaService {
                 .nit(request.nit())
                 .nrc(request.nrc())
                 .giro(request.giro())
+                .telefono(telefono)
                 .tipoPractica(tipoPractica)
                 .pais(request.pais() != null ? request.pais() : Pais.SV)
                 .zonaHoraria((request.pais() != null ? request.pais() : Pais.SV).zonaValida(request.zonaHoraria()))
@@ -91,12 +98,15 @@ public class RegistroClinicaService {
                 .atiendePacientes(adminAtiende)
                 .build());
 
-        // PENDIENTE_PAGO hasta que se procese el primer cobro (ver
-        // POST /api/v1/suscripciones/pagar en el siguiente componente).
+        // PENDIENTE_PAGO hasta que se procese el primer cobro (POST
+        // /api/v1/suscripciones/pagar). En la prueba gratis el cobro se corre
+        // al fin del dia 7: asi el job no la suspende antes de tiempo.
+        Instant pruebaHasta = prueba ? PruebaGratis.finDePrueba(tenant.getZonaHoraria(), Instant.now()) : null;
         Suscripcion suscripcion = suscripcionRepository.save(Suscripcion.builder()
                 .tenant(tenant)
                 .plan(plan)
-                .proximaFechaCobro(Instant.now())
+                .proximaFechaCobro(prueba ? pruebaHasta : Instant.now())
+                .pruebaHasta(pruebaHasta)
                 .build());
 
         return new RegistroClinicaResponse(

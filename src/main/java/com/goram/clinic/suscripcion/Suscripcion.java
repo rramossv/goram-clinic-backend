@@ -71,6 +71,14 @@ public class Suscripcion {
     @Column(name = "recurrente_afiliado_en")
     private Instant recurrenteAfiliadoEn;
 
+    // prueba gratis de 7 dias (registro desde la campana): sin pagar hasta esta fecha
+    @Column(name = "prueba_hasta")
+    private Instant pruebaHasta;
+
+    // ultimo dia de prueba (5 o 6) cuyo correo ya se envio
+    @Column(name = "prueba_ultimo_aviso")
+    private Integer pruebaUltimoAviso;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     @Builder.Default
     private Instant creadoEn = Instant.now();

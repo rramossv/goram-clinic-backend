@@ -70,7 +70,9 @@ public class AdminService {
                           // precioMensual ya es el que paga; precioPlan el de lista
                           boolean precioEspecial, BigDecimal precioPlan,
                           // con tarjeta afiliada al cobro automatico de Wompi
-                          boolean cobroAutomatico, String pais) {
+                          boolean cobroAutomatico, String pais,
+                          // prueba gratis de 7 dias (campana); null si entro pagando
+                          Instant pruebaHasta, long citas) {
     }
 
     public record PagoAdmin(UUID id, BigDecimal monto, String metodo, String estado, String referencia, Instant creadoEn) {
@@ -80,6 +82,7 @@ public class AdminService {
     public List<Clinica> clinicas() {
         Map<UUID, Long> usuarios = conteo("select tenant_id, count(*) from usuarios where activo and tenant_id is not null group by tenant_id");
         Map<UUID, Long> pacientes = conteo("select tenant_id, count(*) from pacientes where activo group by tenant_id");
+        Map<UUID, Long> citas = conteo("select tenant_id, count(*) from citas group by tenant_id");
         Map<UUID, Long> consultas = conteo("select tenant_id, count(*) from consultas where creado_en > now() - interval '30 days' group by tenant_id");
         Map<UUID, Object[]> admins = new HashMap<>();
         for (Object r : em.createNativeQuery("""
@@ -120,7 +123,8 @@ public class AdminService {
                             invitadas.getOrDefault(t.getId(), 0L), pagadas.getOrDefault(t.getId(), 0L),
                             t.getReferidoPor() == null ? null : nombres.get(t.getReferidoPor()),
                             t.getPrecioEspecial() != null, s == null ? null : s.getPlan().getPrecioMensual(),
-                            s != null && s.getRecurrenteAfiliadoEn() != null, t.getPais().name());
+                            s != null && s.getRecurrenteAfiliadoEn() != null, t.getPais().name(),
+                            s == null ? null : s.getPruebaHasta(), citas.getOrDefault(t.getId(), 0L));
                 })
                 .sorted(Comparator.comparing(Clinica::registradaEn).reversed())
                 .toList();
@@ -142,7 +146,8 @@ public class AdminService {
         BigDecimal gasto = gastoService.totalMensual();
         return new Resumen(
                 todas.size(),
-                todas.stream().filter(c -> !c.requierePago() && "ACTIVO".equals(c.estadoClinica())).count(),
+                todas.stream().filter(c -> !c.requierePago() && "ACTIVO".equals(c.estadoClinica())
+                        && !(c.pruebaHasta() != null && c.ultimoPagoEn() == null)).count(),
                 todas.stream().filter(c -> c.requierePago() && !"SUSPENDIDA".equals(c.estadoSuscripcion()) && "ACTIVO".equals(c.estadoClinica())).count(),
                 todas.stream().filter(c -> "SUSPENDIDA".equals(c.estadoSuscripcion()) || "SUSPENDIDO".equals(c.estadoClinica())).count(),
                 ingreso,

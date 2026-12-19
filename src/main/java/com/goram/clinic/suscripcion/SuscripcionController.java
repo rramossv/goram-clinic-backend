@@ -19,6 +19,13 @@ public class SuscripcionController {
 
     private final SuscripcionService suscripcionService;
     private final CobroAutomatico cobroAutomatico;
+    private final PruebaGratis pruebaGratis;
+
+    /** Prueba gratis: dias que quedan y lo que ya uso (banner, bloqueo del dia 7). Libre aun bloqueada. */
+    @GetMapping("/prueba")
+    public PruebaGratis.Resumen prueba() {
+        return pruebaGratis.resumen();
+    }
 
     @GetMapping("/actual")
     public SuscripcionResponse actual() {

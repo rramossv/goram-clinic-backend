@@ -12,8 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Sin dias de prueba: una clinica usa el sistema solo con la suscripcion al
- * dia. Si una renovacion mensual falla (tarjeta vencida, fondos), tiene
+ * Una clinica usa el sistema con la suscripcion al dia, o durante su prueba
+ * gratis de 7 dias si llego por la campana (sin tarjeta). Si una renovacion mensual falla (tarjeta vencida, fondos), tiene
  * DIAS_GRACIA para actualizar el pago antes de quedar bloqueada; una clinica
  * que nunca pago no tiene gracia.
  */
@@ -47,9 +47,15 @@ public class AccesoSuscripcion {
         return switch (s.getEstado()) {
             case ACTIVA -> false;
             case SUSPENDIDA, CANCELADA -> true;
-            case PENDIENTE_PAGO -> !pagoRepository.existsBySuscripcionIdAndEstado(s.getId(), EstadoPago.EXITOSO)
+            case PENDIENTE_PAGO -> !enPrueba(s) && !pagoRepository.existsBySuscripcionIdAndEstado(s.getId(), EstadoPago.EXITOSO)
                     || Instant.now().isAfter(finGracia(s));
         };
+    }
+
+    /** Dentro de la prueba gratis y todavia sin pagar el primer mes. */
+    public static boolean enPrueba(Suscripcion s) {
+        return s.getEstado() == EstadoSuscripcion.PENDIENTE_PAGO && s.getPruebaHasta() != null
+                && Instant.now().isBefore(s.getPruebaHasta());
     }
 
     /** Hasta cuando puede seguir trabajando una clinica con la renovacion pendiente. */

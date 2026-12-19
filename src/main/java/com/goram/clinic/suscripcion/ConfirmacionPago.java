@@ -114,7 +114,9 @@ public class ConfirmacionPago {
         Instant ahora = Instant.now();
         boolean continua = pagoAntes && s.getEstado() != EstadoSuscripcion.SUSPENDIDA
                 && AccesoSuscripcion.finGracia(s).isAfter(ahora);
-        Instant desde = continua ? s.getProximaFechaCobro() : ahora;
+        // quien paga durante su prueba gratis no pierde los dias que le quedaban
+        boolean dentroDePrueba = !pagoAntes && s.getPruebaHasta() != null && s.getPruebaHasta().isAfter(ahora);
+        Instant desde = continua ? s.getProximaFechaCobro() : dentroDePrueba ? s.getPruebaHasta() : ahora;
         s.setProximaFechaCobro(desde.plus(DIAS_CICLO_FACTURACION, ChronoUnit.DAYS));
         s.setEstado(EstadoSuscripcion.ACTIVA);
         suscripcionRepository.save(s);

@@ -20,6 +20,8 @@ public interface SuscripcionRepository extends JpaRepository<Suscripcion, UUID> 
 
     Optional<Suscripcion> findByRecurrenteId(String recurrenteId);
 
+    List<Suscripcion> findByEstadoAndPruebaHastaAfter(EstadoSuscripcion estado, Instant fecha);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Suscripcion s where s.id = :id")
     Optional<Suscripcion> bloquear(@Param("id") UUID id);

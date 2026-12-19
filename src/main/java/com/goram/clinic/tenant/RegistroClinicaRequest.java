@@ -25,5 +25,19 @@ public record RegistroClinicaRequest(
         @Size(max = 40) String zonaHoraria,
         // "Continuar con Google / Apple": el correo sale del token verificado
         com.goram.clinic.auth.social.IdentidadSocialService.Proveedor proveedorSocial,
-        String idTokenSocial) {
+        String idTokenSocial,
+        // llego por la campana (/prueba o ?trial=7): 7 dias gratis sin tarjeta
+        Boolean prueba,
+        // obligatorio en la prueba: GoRam le da seguimiento por telefono/WhatsApp
+        @Size(max = 30) String telefono) {
+
+    /** Registro por el flujo normal (paga antes de entrar): demo, pruebas y codigo previo. */
+    public RegistroClinicaRequest(String nombreClinica, String nit, String nrc, String giro, String nombreAdmin,
+                                  String emailAdmin, String password, String planCodigo, TipoPractica tipoPractica,
+                                  Boolean adminAtiendePacientes, String codigoReferido, Pais pais, String zonaHoraria,
+                                  com.goram.clinic.auth.social.IdentidadSocialService.Proveedor proveedorSocial,
+                                  String idTokenSocial) {
+        this(nombreClinica, nit, nrc, giro, nombreAdmin, emailAdmin, password, planCodigo, tipoPractica,
+                adminAtiendePacientes, codigoReferido, pais, zonaHoraria, proveedorSocial, idTokenSocial, null, null);
+    }
 }
