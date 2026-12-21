@@ -111,4 +111,19 @@ class PaisClinicaTest {
                                 """))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void enElSalvadorDosClinicasSeRegistranSinNit() throws Exception {
+        for (int n = 0; n < 2; n++) {
+            String sufijo = UUID.randomUUID().toString().substring(0, 8);
+            String json = mockMvc.perform(post("/api/v1/clinicas/registro")
+                            .contentType(MediaType.APPLICATION_JSON).content("""
+                                    {"nombreClinica":"Sin NIT","nit":null,"nombreAdmin":"Dra. Sin NIT",
+                                     "emailAdmin":"sin-nit-%s@test.com","password":"password123","planCodigo":"CONSULTORIO"}
+                                    """.formatted(sufijo)))
+                    .andExpect(status().isCreated())
+                    .andReturn().getResponse().getContentAsString();
+            tenants.add(UUID.fromString(objectMapper.readTree(json).get("tenantId").asText()));
+        }
+    }
 }

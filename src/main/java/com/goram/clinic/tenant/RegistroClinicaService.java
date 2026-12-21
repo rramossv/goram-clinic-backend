@@ -61,8 +61,9 @@ public class RegistroClinicaService {
         if (prueba && telefono == null) {
             throw new BadRequestException("El teléfono es obligatorio para la prueba gratis");
         }
-        if (tenantRepository.existsByNit(request.nit())) {
-            throw new ConflictException("Ya existe una clínica registrada con el NIT " + request.nit());
+        String nit = request.nit() == null || request.nit().isBlank() ? null : request.nit().trim();
+        if (nit != null && tenantRepository.existsByNit(nit)) {
+            throw new ConflictException("Ya existe una clínica registrada con el NIT " + nit);
         }
         if (usuarioRepository.existsByEmail(email) || (social && usuarioRepository.existsByEmailIgnoreCase(email))) {
             throw new ConflictException("Ya existe un usuario registrado con el email " + email);
@@ -84,7 +85,7 @@ public class RegistroClinicaService {
 
         Tenant tenant = tenantRepository.save(Tenant.builder()
                 .nombre(request.nombreClinica())
-                .nit(request.nit())
+                .nit(nit)
                 .nrc(request.nrc())
                 .giro(request.giro())
                 .telefono(telefono)

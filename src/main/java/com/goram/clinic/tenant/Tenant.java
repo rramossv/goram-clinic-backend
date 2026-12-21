@@ -33,7 +33,7 @@ public class Tenant {
     @Column(nullable = false)
     private String nombre;
 
-    @Column(nullable = false, unique = true)
+    @Column(unique = true)
     private String nit;
 
     private String nrc;

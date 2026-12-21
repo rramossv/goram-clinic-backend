@@ -6,7 +6,8 @@ import jakarta.validation.constraints.Size;
 
 public record RegistroClinicaRequest(
         @NotBlank @Size(max = 255) String nombreClinica,
-        @NotBlank @Size(max = 20) String nit,
+        // opcional: en El Salvador ya no se pide al registrarse
+        @Size(max = 20) String nit,
         @Size(max = 20) String nrc,
         @Size(max = 255) String giro,
         @NotBlank @Size(max = 255) String nombreAdmin,

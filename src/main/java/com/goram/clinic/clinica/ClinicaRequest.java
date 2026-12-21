@@ -5,7 +5,7 @@ import jakarta.validation.constraints.Size;
 
 public record ClinicaRequest(
         @NotBlank @Size(max = 255) String nombre,
-        @NotBlank @Size(max = 20) String nit,
+        @Size(max = 20) String nit,
         @Size(max = 20) String nrc,
         @Size(max = 255) String giro,
         @Size(max = 30) String telefono,

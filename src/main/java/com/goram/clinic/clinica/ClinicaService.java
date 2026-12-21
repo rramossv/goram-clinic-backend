@@ -29,11 +29,12 @@ public class ClinicaService {
             throw new ForbiddenException("Solo un administrador puede modificar los datos de la clínica");
         }
         Tenant tenant = actual();
-        if (tenantRepository.existsByNitAndIdNot(request.nit(), tenant.getId())) {
-            throw new ConflictException("Ya existe otra clínica registrada con el NIT " + request.nit());
+        String nit = vacioANull(request.nit());
+        if (nit != null && tenantRepository.existsByNitAndIdNot(nit.trim(), tenant.getId())) {
+            throw new ConflictException("Ya existe otra clínica registrada con el NIT " + nit);
         }
         tenant.setNombre(request.nombre());
-        tenant.setNit(request.nit());
+        tenant.setNit(nit == null ? null : nit.trim());
         tenant.setNrc(vacioANull(request.nrc()));
         tenant.setGiro(vacioANull(request.giro()));
         tenant.setTelefono(vacioANull(request.telefono()));
