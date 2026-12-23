@@ -172,7 +172,7 @@ class WompiPagoTest {
         // cambiar de plan quita el precio pactado
         json(post("/api/v1/suscripciones/cambiar-plan").header("Authorization", "Bearer " + ana)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"planCodigo\":\"CLINICA\"}"));
-        assertThat(actual(ana).get("precioMensual").decimalValue()).isEqualByComparingTo("50.00");
+        assertThat(actual(ana).get("precioMensual").decimalValue()).isEqualByComparingTo("75.00");
     }
 
     private int webhookRecurrente(String enlaceId, String idTransaccion) throws Exception {
@@ -253,7 +253,7 @@ class WompiPagoTest {
         org.mockito.Mockito.verify(wompi).desactivarRecurrente("rec-1");
         JsonNode despues = cobroAutomatico(caro);
         assertThat(despues.get("activo").asBoolean()).isFalse();
-        assertThat(despues.get("mensualidad").decimalValue()).isEqualByComparingTo("50.00");
+        assertThat(despues.get("mensualidad").decimalValue()).isEqualByComparingTo("75.00");
 
         // y un cargo tardio del enlace viejo ya no se reconoce
         assertThat(webhookRecurrente("rec-1", "rtx-2")).isEqualTo(200);

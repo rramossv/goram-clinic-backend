@@ -29,16 +29,37 @@ public class AuthService {
     // abajo sin LazyInitializationException.
     @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest request) {
+        String email = correoGuardado(request.email());
         try {
             authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.email(), request.password()));
+                    new UsernamePasswordAuthenticationToken(email, request.password()));
         } catch (AuthenticationException ex) {
             throw new UnauthorizedException("Credenciales inválidas");
         }
 
-        Usuario usuario = usuarioRepository.findByEmail(request.email())
+        Usuario usuario = usuarioRepository.findByEmail(email)
                 .orElseThrow(() -> new UnauthorizedException("Credenciales inválidas"));
         return emitir(usuario);
+    }
+
+    /**
+     * El correo tal como esta guardado. Si se escribio exacto, no cambia nada; si
+     * no, se busca sin distinguir mayusculas (el celular pone "Ana@..." solo).
+     */
+    private String correoGuardado(String email) {
+        if (email == null) {
+            return null;
+        }
+        String limpio = email.trim();
+        if (usuarioRepository.existsByEmail(limpio)) {
+            return limpio;
+        }
+        try {
+            return usuarioRepository.findByEmailIgnoreCase(limpio).map(Usuario::getEmail).orElse(limpio);
+        } catch (org.springframework.dao.IncorrectResultSizeDataAccessException e) {
+            // dos cuentas que solo difieren en mayusculas: exige el correo exacto
+            return limpio;
+        }
     }
 
     /**

@@ -46,7 +46,9 @@ public class RegistroClinicaService {
     @Transactional
     public RegistroClinicaResponse registrar(RegistroClinicaRequest request, Navegador navegador) {
         boolean social = request.idTokenSocial() != null && !request.idTokenSocial().isBlank();
-        String email = request.emailAdmin();
+        boolean prueba = Boolean.TRUE.equals(request.prueba());
+        // sin espacios; las mayusculas no importan al entrar (AuthService.correoGuardado)
+        String email = request.emailAdmin() == null ? null : request.emailAdmin().trim();
         String password = request.password();
         if (social) {
             // el correo es el que el proveedor verifico, no el que venga en el formulario
@@ -54,26 +56,40 @@ public class RegistroClinicaService {
             // contrasena al azar: puede crear una con "Olvide mi contrasena" si algun dia la quiere
             password = java.util.UUID.randomUUID() + "-" + java.util.UUID.randomUUID();
         } else if (password == null || password.isBlank()) {
-            throw new BadRequestException("La contraseña es obligatoria");
+            throw new BadRequestException("Contraseña: es obligatoria");
         }
-        boolean prueba = Boolean.TRUE.equals(request.prueba());
-        String telefono = request.telefono() == null || request.telefono().isBlank() ? null : request.telefono().trim();
+        Pais pais = request.pais() != null ? request.pais() : Pais.SV;
+        String telefono = request.telefono() == null || request.telefono().isBlank() ? null
+                : normalizarTelefono(request.telefono(), pais);
         if (prueba && telefono == null) {
-            throw new BadRequestException("El teléfono es obligatorio para la prueba gratis");
+            throw new BadRequestException("WhatsApp: es obligatorio para la prueba gratis");
+        }
+        String nombreAdmin = request.nombreAdmin().trim();
+        // En la prueba solo se piden 4 datos: el consultorio lleva el nombre del
+        // medico y lo cambia despues en "Complete su perfil".
+        String nombreClinica = request.nombreClinica() == null || request.nombreClinica().isBlank() ? null
+                : request.nombreClinica().trim();
+        if (nombreClinica == null) {
+            if (!prueba) {
+                throw new BadRequestException("Nombre de la clínica: es obligatorio");
+            }
+            nombreClinica = "Consultorio " + nombreAdmin;
         }
         String nit = request.nit() == null || request.nit().isBlank() ? null : request.nit().trim();
         if (nit != null && tenantRepository.existsByNit(nit)) {
             throw new ConflictException("Ya existe una clínica registrada con el NIT " + nit);
         }
-        if (usuarioRepository.existsByEmail(email) || (social && usuarioRepository.existsByEmailIgnoreCase(email))) {
-            throw new ConflictException("Ya existe un usuario registrado con el email " + email);
+        if (usuarioRepository.existsByEmailIgnoreCase(email)) {
+            throw new ConflictException("Correo: ya hay una cuenta con este correo. Inicie sesión o use otro correo.");
         }
 
         Plan plan = planRepository.findByCodigo(request.planCodigo())
                 .filter(Plan::isActivo)
                 .orElseThrow(() -> new BadRequestException("Plan no válido: " + request.planCodigo()));
 
-        TipoPractica tipoPractica = request.tipoPractica() != null ? request.tipoPractica() : TipoPractica.CLINICA;
+        // la prueba es para consultorios (un medico); el flujo normal conserva su comportamiento previo
+        TipoPractica tipoPractica = request.tipoPractica() != null ? request.tipoPractica()
+                : prueba ? TipoPractica.INDIVIDUAL : TipoPractica.CLINICA;
         // En un consultorio individual el admin ES el doctor; en una clinica es
         // opcional (dueno-medico vs. administrador que no atiende).
         boolean adminAtiende = tipoPractica == TipoPractica.INDIVIDUAL
@@ -84,14 +100,14 @@ public class RegistroClinicaService {
                 : tenantRepository.findByCodigoReferido(request.codigoReferido().trim().toUpperCase()).orElse(null);
 
         Tenant tenant = tenantRepository.save(Tenant.builder()
-                .nombre(request.nombreClinica())
+                .nombre(nombreClinica)
                 .nit(nit)
                 .nrc(request.nrc())
                 .giro(request.giro())
                 .telefono(telefono)
                 .tipoPractica(tipoPractica)
-                .pais(request.pais() != null ? request.pais() : Pais.SV)
-                .zonaHoraria((request.pais() != null ? request.pais() : Pais.SV).zonaValida(request.zonaHoraria()))
+                .pais(pais)
+                .zonaHoraria(pais.zonaValida(request.zonaHoraria()))
                 .codigoReferido(codigoNuevo())
                 .referidoPor(invita == null ? null : invita.getId())
                 .metaFbp(recortar(request.fbp(), 255))
@@ -106,7 +122,7 @@ public class RegistroClinicaService {
 
         Usuario admin = usuarioRepository.save(Usuario.builder()
                 .tenant(tenant)
-                .nombre(request.nombreAdmin())
+                .nombre(nombreAdmin)
                 .email(email)
                 .passwordHash(passwordEncoder.encode(password))
                 .rol(Rol.ADMIN_CLINICA)
@@ -132,6 +148,33 @@ public class RegistroClinicaService {
                 suscripcion.getId(),
                 plan.getCodigo(),
                 suscripcion.getEstado().name());
+    }
+
+    /** Telefono ya normalizado, para el aviso al dueno (con el bypass de RLS del registro). */
+    @Transactional(readOnly = true)
+    public String telefono(java.util.UUID tenantId) {
+        return tenantRepository.findById(tenantId).map(Tenant::getTelefono).orElse(null);
+    }
+
+    /**
+     * El Salvador: 8 digitos que empiezan con 2, 6 o 7, con o sin guion, espacios
+     * o +503; se guarda como 7000-0000. Otros paises: tal cual, con 7 a 15 digitos.
+     */
+    public static String normalizarTelefono(String telefono, Pais pais) {
+        String digitos = telefono.replaceAll("\\D", "");
+        if (pais == Pais.SV) {
+            if (digitos.length() == 11 && digitos.startsWith("503")) {
+                digitos = digitos.substring(3);
+            }
+            if (digitos.length() != 8 || "267".indexOf(digitos.charAt(0)) < 0) {
+                throw new BadRequestException("WhatsApp: escriba los 8 dígitos de su número, por ejemplo 7000-0000");
+            }
+            return digitos.substring(0, 4) + "-" + digitos.substring(4);
+        }
+        if (digitos.length() < 7 || digitos.length() > 15) {
+            throw new BadRequestException("WhatsApp: revise el número, parece incompleto");
+        }
+        return telefono.trim();
     }
 
     private static String recortar(String valor, int max) {

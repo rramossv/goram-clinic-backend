@@ -85,6 +85,7 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/api/v1/clinicas/registro").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/publico/registro-eventos").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/social").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/publico/acceso-social").permitAll()

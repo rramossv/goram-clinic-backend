@@ -13,7 +13,8 @@ RUN ./mvnw -B clean package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
-RUN useradd --system --create-home --shell /usr/sbin/nologin appuser
+RUN useradd --system --create-home --shell /usr/sbin/nologin appuser \
+    && mkdir -p /logs && chown appuser /logs
 COPY --from=build /app/target/clinic-backend-*.jar app.jar
 USER appuser
 

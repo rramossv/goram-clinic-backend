@@ -34,6 +34,16 @@ public class AdminController {
 
     private final AdminService adminService;
     private final GastoService gastoService;
+    private final com.goram.clinic.embudo.EmbudoRegistroService embudo;
+
+    /** Embudo del registro: en que paso se va la gente, errores y registros recientes. */
+    @GetMapping("/embudo-registro")
+    public com.goram.clinic.embudo.EmbudoRegistroService.Embudo embudo(
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "7") int dias,
+            @AuthenticationPrincipal JwtPrincipal p) {
+        exigirSuperAdmin(p);
+        return embudo.embudo(Math.max(1, Math.min(dias, 90)));
+    }
 
     public record PagoManual(@Min(1) @Max(12) int meses, @Size(max = 200) String referencia) {
     }

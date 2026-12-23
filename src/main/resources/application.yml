@@ -103,6 +103,11 @@ asistente:
   anthropic-api-key: ${ANTHROPIC_API_KEY:}
   modelo: ${ASISTENTE_MODELO:claude-opus-5-5}
 
+avisos:
+  # Cada clinica nueva (sobre todo la prueba de 7 dias) avisa aqui con su
+  # nombre, WhatsApp y de que anuncio vino. Vacio: no se avisa.
+  registros: ${AVISOS_REGISTROS_EMAIL:}
+
 superadmin:
   # Cuenta del dueño de GoRam (panel /admin). Se crea al arrancar si no
   # existe; la contrasena debe tener al menos 12 caracteres.

@@ -5,7 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record RegistroClinicaRequest(
-        @NotBlank @Size(max = 255) String nombreClinica,
+        // en la prueba gratis puede venir vacio: se arma "Consultorio <nombre>"
+        @Size(max = 255) String nombreClinica,
         // opcional: en El Salvador ya no se pide al registrarse
         @Size(max = 20) String nit,
         @Size(max = 20) String nrc,
@@ -37,7 +38,9 @@ public record RegistroClinicaRequest(
         @Size(max = 255) String fbp,
         @Size(max = 500) String fbc,
         // utm_source=...&utm_campaign=... con que llego
-        @Size(max = 500) String origen) {
+        @Size(max = 500) String origen,
+        // id al azar de la visita al formulario: une los pasos del embudo de registro
+        @Size(max = 64) String intento) {
 
     /** Registro por el flujo normal (paga antes de entrar): demo, pruebas y codigo previo. */
     public RegistroClinicaRequest(String nombreClinica, String nit, String nrc, String giro, String nombreAdmin,
@@ -47,6 +50,6 @@ public record RegistroClinicaRequest(
                                   String idTokenSocial) {
         this(nombreClinica, nit, nrc, giro, nombreAdmin, emailAdmin, password, planCodigo, tipoPractica,
                 adminAtiendePacientes, codigoReferido, pais, zonaHoraria, proveedorSocial, idTokenSocial, null, null,
-                null, null, null, null);
+                null, null, null, null, null);
     }
 }
